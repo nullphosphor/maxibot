@@ -1,5 +1,9 @@
 package maxibot
 
+import "net/http"
+
 type Settings struct {
-	Token string
+	Token  string
+	Client *http.Client
+	URL    string
 }
