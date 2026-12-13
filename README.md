@@ -1,0 +1,82 @@
+# maxibot
+
+A simple and idiomatic Go framework for building MAX bots,
+inspired by Telebot.
+
+## Status
+
+The project is under active development.
+The public API may change before the first stable release.
+
+## Features
+
+- HTTP client with context support
+- Custom HTTP client configuration
+- Structured API errors
+- Bot information retrieval (GetMe)
+
+## Installation
+
+```bash
+go get github.com/nullphosphor/maxibot
+```
+
+## Getting started
+
+Obtain a bot token from the MAX developer platform.
+
+Set the `MAX_BOT_TOKEN` environment variable.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/nullphosphor/maxibot.git
+cd maxibot
+```
+
+Run the example:
+
+```bash
+go run ./examples/getme
+```
+
+## TLS certificates
+
+The MAX API uses certificates issued by the Russian
+Trusted Certificate Authority.
+
+If you encounter an `x509: certificate signed by unknown
+authority` error on Linux, download the official root
+certificate:
+
+```bash
+mkdir -p ~/.config/maxibot/certs
+
+curl -fL \
+  https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt \
+  -o ~/.config/maxibot/certs/root.crt
+```
+
+Run the example with the certificate:
+
+```bash
+SSL_CERT_FILE="$HOME/.config/maxibot/certs/root.crt" \
+  go run ./examples/getme
+```
+
+Official certificates: https://www.gosuslugi.ru/crt
+
+Never disable TLS certificate verification.
+
+## Testing
+
+```bash
+go test ./...
+go test -race ./...
+go vet ./...
+```
+
+## Documentation
+
+- [MAX API](https://dev.max.ru/docs-api)
+- [Go package documentation](https://pkg.go.dev/github.com/nullphosphor/maxibot)
