@@ -19,6 +19,10 @@ func (b *Bot) Handle(command string, handler HandlerFunc) error {
 	if handler == nil {
 		return errors.New("maxibot: handler is required")
 	}
+	handler, err := b.wrapHandler(handler)
+	if err != nil {
+		return err
+	}
 	b.handlersMu.Lock()
 	defer b.handlersMu.Unlock()
 	if b.handlers == nil {

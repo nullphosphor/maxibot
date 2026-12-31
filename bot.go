@@ -16,6 +16,7 @@ const defaultURL = "https://platform-api2.max.ru"
 type Bot struct {
 	handlersMu sync.RWMutex
 	handlers   map[string]HandlerFunc
+	middleware []MiddlewareFunc
 	token      string
 	client     *http.Client
 	url        string
