@@ -99,6 +99,12 @@ Run `go run ./examples/chat` to try /chat in a group. Use ChatID for local routi
 
 For an opt-in read-only smoke test, set MAX_BOT_TOKEN and MAX_CHAT_ID for a test group and run `go test -tags=integration -run TestLiveChat -count=1 .`. See [the chat guide](README.ru.md#чаты-и-участники) for examples.
 
+## Rich messages
+
+Run `go run ./examples/rich` and send /start to try validated keyboard rows, HTML, Markdown and an in-memory file upload. Use EscapeHTML for user input and Send for untrusted plain text. NewKeyboard checks button limits, while Keyboard accepts unchecked layouts. SendUpload reuses the token on attachment.not.ready after 1, 2 and 4 seconds. Other errors return immediately.
+
+**Migration to v0.4.0**. On edits, nil Attachments preserves existing attachments. An explicit empty slice removes every attachment, including media and keyboard. Use nil if you previously passed an empty slice to leave attachments unchanged.
+
 ## TLS certificates
 
 The MAX API uses certificates issued by the Russian

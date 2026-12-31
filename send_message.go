@@ -21,6 +21,9 @@ func (b *Bot) SendMessage(ctx context.Context, opts SendMessageOptions, body New
 	if (opts.UserID == nil) == (opts.ChatID == nil) {
 		return nil, errors.New("maxibot: SendMessage requires exactly one of UserID or ChatID")
 	}
+	if err := body.Validate(); err != nil {
+		return nil, err
+	}
 	query := url.Values{}
 	if opts.UserID != nil {
 		query.Set("user_id", strconv.FormatInt(*opts.UserID, 10))

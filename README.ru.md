@@ -197,3 +197,37 @@ func unpin(c maxi.Context) error {
 ~~~
 
 Для проверки подключения к MAX задайте MAX_BOT_TOKEN и MAX_CHAT_ID тестовой группы, где бот уже состоит. Команда `go test -tags=integration -run '^TestLiveChat$' -count=1 .` запрашивает сведения о группе и членство самого бота. Обычные тесты не обращаются к MAX.
+
+## Оформление сообщений и кнопки
+
+[Пример с меню и отправкой файла](examples/rich/main.go) запускается через `go run ./examples/rich` с MAX_BOT_TOKEN и отключёнными вебхуками. В диалоге отправьте /start, затем выберите /help или /file. Команда /file загружает в MAX текстовый файл, созданный в памяти.
+
+~~~go
+func welcome(c maxi.Context) error {
+    keyboard, err := maxi.NewKeyboard(
+        maxi.Row(maxi.MessageButton("/help"), maxi.CallbackButton("OK", "ok")),
+        maxi.Row(maxi.ClipboardButton("Скопировать код", "ABC")),
+    )
+    if err != nil { return err }
+    user := c.Sender()
+    if user == nil { return c.Send("Привет!") }
+    return c.SendHTML("<b>Привет, " + maxi.EscapeHTML(user.FirstName) + "!</b>", keyboard)
+}
+~~~
+
+MessageButton отправляет текст от пользователя. CallbackButton вызывает обработчик, зарегистрированный через `bot.OnCallback("ok", handler)`. Для ответа используйте `c.Answer("Готово")`. Также доступны LinkButton, AppButton, ContactButton и LocationButton. Последняя запрашивает подтверждение перед передачей местоположения.
+
+NewKeyboard и c.SendKeyboard проверяют ограничения MAX. Допустимо до 30 рядов по 7 кнопок. В ряду со ссылкой, приложением, запросом контакта или геопозиции допускается до 3 кнопок. Функция Keyboard сохраняет прежнее поведение без проверки.
+
+Для HTML экранируйте пользовательские строки через EscapeHTML. MentionHTML формирует ссылку на профиль и экранирует имя. В SendMarkdown передавайте доверенную разметку. Для текста без разметки используйте Send. Для отправки ответа с цитатой без уведомления используйте `msg, err := c.ReplyBody(maxi.HTML("<b>Спасибо!</b>").Silent())`.
+
+### Медиа и редактирование
+
+- `c.SendMedia("Фото", maxi.ImageURL(url))` отправляет изображение по публичному URL. Передавайте пустую подпись для отправки без текста.
+- `c.SendMedia("", maxi.Sticker(code))` отправляет один стикер. Share создаёт предпросмотр ссылки.
+- SendUpload принимает тип, имя файла, io.Reader, точный размер в байтах и подпись. Читатель закрывает вызывающий код. При ошибке attachment.not.ready библиотека повторяет отправку с тем же токеном через 1, 2 и 4 секунды. Отмена контекста прекращает ожидание. Другие ошибки возвращаются сразу.
+- Для повторного использования вложения получите его через Upload и передавайте в SendMedia. Максимум 12 вложений, включая клавиатуру.
+
+**Изменение в v0.4.0.** При редактировании nil в Attachments сохраняет вложения. Явный пустой срез `maxi.NewMessageBody{Attachments: []maxi.Attachment{}}` удаляет **все** вложения, включая фото и кнопки. Чтобы убрать только клавиатуру, передайте оставшиеся вложения в формате запроса MAX.
+
+[Клавиатура MAX](https://dev.max.ru/docs-api/use-cases/sending-messages/keyboard/) · [Форматирование текста](https://dev.max.ru/docs-api/use-cases/sending-messages/text-formatting/)

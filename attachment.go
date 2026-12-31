@@ -10,10 +10,13 @@ type Attachment struct {
 
 // Button describes an inline keyboard button.
 type Button struct {
-	Type    string `json:"type"`
-	Text    string `json:"text"`
-	Payload string `json:"payload,omitempty"`
-	URL     string `json:"url,omitempty"`
+	Quick     *bool  `json:"quick,omitempty"`
+	WebApp    string `json:"web_app,omitempty"`
+	ContactID int64  `json:"contact_id,omitempty"`
+	Type      string `json:"type"`
+	Text      string `json:"text"`
+	Payload   string `json:"payload,omitempty"`
+	URL       string `json:"url,omitempty"`
 }
 
 // CallbackButton sends a payload to a callback handler when pressed.
@@ -39,4 +42,22 @@ func Media(kind, token string) Attachment {
 // Text constructs a plain text message with optional attachments.
 func Text(text string, attachments ...Attachment) NewMessageBody {
 	return NewMessageBody{Text: &text, Attachments: attachments}
+}
+
+// ImageURL asks MAX to fetch an image from a public URL.
+func ImageURL(url string) Attachment {
+	data, _ := json.Marshal(map[string]string{"url": url})
+	return Attachment{Type: "image", Payload: data}
+}
+
+// Sticker attaches one MAX sticker. Send it without other attachments.
+func Sticker(code string) Attachment {
+	data, _ := json.Marshal(map[string]string{"code": code})
+	return Attachment{Type: "sticker", Payload: data}
+}
+
+// Share attaches a preview of a web page.
+func Share(url string) Attachment {
+	data, _ := json.Marshal(map[string]string{"url": url})
+	return Attachment{Type: "share", Payload: data}
 }
