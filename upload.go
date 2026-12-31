@@ -67,9 +67,7 @@ func (b *Bot) Upload(ctx context.Context, kind, name string, src io.Reader, size
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		failure := newError(resp.StatusCode)
-		_ = json.NewDecoder(resp.Body).Decode(failure)
-		return Attachment{}, failure
+		return Attachment{}, responseError(resp)
 	}
 	token := dest.Token
 	if kind == "image" || kind == "file" {

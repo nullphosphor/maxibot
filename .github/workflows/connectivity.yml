@@ -4,29 +4,29 @@ on:
   pull_request:
     paths:
       - '.github/workflows/connectivity.yml'
-permissions: {}
+      - 'tls.go'
+      - 'examples/diagnose/**'
+permissions:
+  contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     steps:
-      - name: Check the public MAX API without credentials
-        shell: bash
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Check system trust without credentials
         run: |
-          host=platform-api2.max.ru
           status=0
-          code=$(curl -q --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "https://$host/me") || status=$?
-          echo "curl exit=$status HTTP=$code"
-          if [[ "$status" == 60 ]]; then
-            root="$RUNNER_TEMP/max-root.pem"
-            curl -q -fsSL --proto '=https' --max-time 20 https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt -o "$RUNNER_TEMP/max-download.crt"
-            openssl x509 -in "$RUNNER_TEMP/max-download.crt" -out "$root"
-            fingerprint=$(openssl x509 -in "$root" -outform DER | sha256sum | cut -d ' ' -f 1)
-            [[ "$fingerprint" == d26d2d0231b7c39f92cc738512ba54103519e4405d68b5bd703e9788ca8ecf31 ]]
-            status=0
-            code=$(curl -q --silent --show-error --cacert "$root" --max-time 15 --output /dev/null --write-out '%{http_code}' "https://$host/me") || status=$?
-            echo "With verified Russian Trusted Root CA, curl exit=$status HTTP=$code"
-          fi
-          if [[ "$status" != 0 || "$code" != 401 ]]; then
-            echo "::warning::Expected HTTP 401 without credentials. Check TLS trust and network availability."
-          fi
+          code=$(curl -q --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' https://platform-api2.max.ru/me) || status=$?
+          echo "System trust curl exit=$status HTTP=$code"
+      - name: Check dedicated Go client without credentials
+        run: |
+          root="$RUNNER_TEMP/max-root.pem"
+          curl -q -fsSL --proto '=https' --max-time 20 https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt -o "$root"
+          MAXIBOT_TEST_CA="$root" go test -count=1 -run '^TestMAXClientOfficialRoot$' .
+          MAX_CA_FILE="$root" go run ./examples/diagnose

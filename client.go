@@ -63,9 +63,7 @@ func (b *Bot) requestWithKey(ctx context.Context, method, endpoint string, query
 	defer resp.Body.Close()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		apiErr := newError(resp.StatusCode)
-		_ = json.NewDecoder(resp.Body).Decode(apiErr)
-		return apiErr
+		return responseError(resp)
 	}
 
 	if result != nil {
