@@ -11,6 +11,7 @@ import (
 // Updates long polls MAX and yields events in order. Breaking the loop or
 // canceling ctx stops polling. A terminal error is yielded once with a zero
 // Update. Temporary failures are retried three times with the same marker.
+// Retry-After above one minute returns the error to the caller immediately.
 func (b *Bot) Updates(ctx context.Context) iter.Seq2[Update, error] {
 	return func(yield func(Update, error) bool) {
 		var opts GetUpdatesOptions
@@ -21,14 +22,19 @@ func (b *Bot) Updates(ctx context.Context) iter.Seq2[Update, error] {
 				if ctx.Err() != nil {
 					return
 				}
-				if retries >= 3 || !retryablePollError(err) {
+				delay := time.Second << retries
+				var apiErr *Error
+				if errors.As(err, &apiErr) {
+					delay = max(delay, apiErr.RetryAfter)
+				}
+				if retries >= 3 || !retryablePollError(err) || delay > time.Minute {
 					yield(Update{}, err)
 					return
 				}
 				select {
 				case <-ctx.Done():
 					return
-				case <-time.After(time.Second << retries):
+				case <-time.After(delay):
 					retries++
 					continue
 				}

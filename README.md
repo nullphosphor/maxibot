@@ -63,7 +63,7 @@ With webhooks disabled and `MAX_BOT_TOKEN` set, run `go run ./examples/polling`.
 
 Use `for update, err := range bot.Updates(ctx)` and check `err` before handling each event. The next batch is requested after the loop processes the current one. Breaking the loop or canceling the context stops polling without an error. Each new loop starts without a saved marker.
 
-Timeouts, HTTP 429 and 5xx responses trigger up to three retries after 1, 2 and 4 seconds. Other errors end the loop after yielding the error once.
+Timeouts, HTTP 429 and 5xx responses trigger up to three retries with minimum delays of 1, 2 and 4 seconds, subject to Retry-After. Other errors end the loop after yielding the error once.
 
 ## Handling a message
 
@@ -103,7 +103,7 @@ For an opt-in read-only smoke test, set MAX_BOT_TOKEN and MAX_CHAT_ID for a test
 
 ## Rich messages
 
-Run `go run ./examples/rich` and send /start to try validated keyboard rows, HTML, Markdown and an in-memory file upload. Use EscapeHTML for user input and Send for untrusted plain text. NewKeyboard checks button limits, while Keyboard accepts unchecked layouts. SendUpload reuses the token on attachment.not.ready after 1, 2 and 4 seconds. Other errors return immediately.
+Run `go run ./examples/rich` and send /start to try validated keyboard rows, HTML, Markdown and an in-memory file upload. Use EscapeHTML for user input and Send for untrusted plain text. NewKeyboard checks button limits, while Keyboard accepts unchecked layouts. SendUpload reuses the token on attachment.not.ready with minimum delays of 1, 2 and 4 seconds, subject to Retry-After. Other errors return immediately.
 
 **Migration to v0.4.0**. On edits, nil Attachments preserves existing attachments. An explicit empty slice removes every attachment, including media and keyboard. Use nil if you previously passed an empty slice to leave attachments unchanged.
 
@@ -134,12 +134,16 @@ curl -fL \
   -o ~/.config/maxibot/certs/root.crt
 ```
 
-Run the example with the certificate:
+Use the dedicated client to verify the certificate fingerprint and contact MAX without a token.
 
-```bash
-SSL_CERT_FILE="$HOME/.config/maxibot/certs/root.crt" \
-  go run ./examples/getme
-```
+~~~bash
+export MAX_CA_FILE="$HOME/.config/maxibot/certs/root.crt"
+go run ./examples/diagnose
+~~~
+
+HTTP 401 is expected for this unauthenticated probe. In your application, pass the PEM bytes to `maxi.NewMAXHTTPClient` and set `Settings.Client` to the result. Only the diagnostic example and live tests read MAX_CA_FILE. The library does not change system trust. A TLS-terminating proxy may need its own trust configuration.
+
+A 503 response matches `maxi.ErrServiceUnavailable`. A recognized gateway failure before upstream headers also matches `maxi.ErrUpstreamConnection`. For polling, Retry-After is a minimum delay. A delay above one minute returns the error immediately so the application can decide when to resume.
 
 Official certificates: https://www.gosuslugi.ru/crt
 

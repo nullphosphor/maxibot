@@ -1,0 +1,32 @@
+name: MAX connectivity
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/connectivity.yml'
+      - 'tls.go'
+      - 'examples/diagnose/**'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Check system trust without credentials
+        run: |
+          status=0
+          code=$(curl -q --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' https://platform-api2.max.ru/me) || status=$?
+          echo "System trust curl exit=$status HTTP=$code"
+      - name: Check dedicated Go client without credentials
+        run: |
+          root="$RUNNER_TEMP/max-root.pem"
+          curl -q -fsSL --proto '=https' --max-time 20 https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt -o "$root"
+          MAXIBOT_TEST_CA="$root" go test -count=1 -run '^TestMAXClientOfficialRoot$' .
+          MAX_CA_FILE="$root" go run ./examples/diagnose

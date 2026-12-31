@@ -12,13 +12,29 @@ import (
 	maxi "github.com/nullphosphor/maxibot"
 )
 
-// TestLiveChat reads only the configured chat and the bot's own membership.
+func liveSettings(t *testing.T) maxi.Settings {
+	t.Helper()
+	settings := maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")}
+	if path := os.Getenv("MAX_CA_FILE"); path != "" {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		settings.Client, err = maxi.NewMAXHTTPClient(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return settings
+}
+
+// TestLiveChat reads only the configured chat and the bot’s own membership.
 func TestLiveChat(t *testing.T) {
 	id, err := strconv.ParseInt(os.Getenv("MAX_CHAT_ID"), 10, 64)
 	if err != nil || id == 0 || os.Getenv("MAX_BOT_TOKEN") == "" {
 		t.Fatal("set MAX_BOT_TOKEN and MAX_CHAT_ID for a test group")
 	}
-	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	bot, err := maxi.NewBot(liveSettings(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,7 +58,7 @@ func TestLiveChat(t *testing.T) {
 
 // TestLiveBot verifies the configured token without consuming any updates.
 func TestLiveBot(t *testing.T) {
-	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	bot, err := maxi.NewBot(liveSettings(t))
 	if err != nil {
 		t.Fatal(err)
 	}
