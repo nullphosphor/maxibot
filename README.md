@@ -14,6 +14,7 @@ The public API may change before the first stable release.
 - Custom HTTP client configuration
 - Structured API errors
 - Bot information retrieval (GetMe)
+- Sending messages to users and chats (`SendMessage`)
 
 ## Installation
 
@@ -39,6 +40,8 @@ Run the example:
 ```bash
 go run ./examples/getme
 ```
+
+To send a real message to a chat, set `MAX_CHAT_ID` and `MAX_BOT_TOKEN`, then run `go run ./examples/sendmessage`.
 
 ## TLS certificates
 
