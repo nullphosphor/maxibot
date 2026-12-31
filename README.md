@@ -57,6 +57,12 @@ Use `for update, err := range bot.Updates(ctx)` and check `err` before handling 
 
 Timeouts, HTTP 429 and 5xx responses trigger up to three retries after 1, 2 and 4 seconds. Other errors end the loop after yielding the error once.
 
+## Handling a message
+
+Run `go run ./examples/ping` with webhooks disabled and `MAX_BOT_TOKEN` set. The bot sends a real `pong` message when a user sends `/ping`.
+
+Inside the polling loop, call `c := bot.NewContext(ctx, update)`. Use `c.Text()` to read text and `c.Send("pong")` to post to the same chat. For a direct message without a chat ID, `Send` uses the sender ID. Events without a destination return an error.
+
 ## TLS certificates
 
 The MAX API uses certificates issued by the Russian
