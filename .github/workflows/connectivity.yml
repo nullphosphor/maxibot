@@ -18,7 +18,14 @@ jobs:
           code=$(curl -q --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "https://$host/me") || status=$?
           echo "curl exit=$status HTTP=$code"
           if [[ "$status" == 60 ]]; then
-            timeout 15 openssl s_client -connect "$host:443" -servername "$host" -verify_return_error -brief </dev/null || true
+            root="$RUNNER_TEMP/max-root.pem"
+            curl -q -fsSL --proto '=https' --max-time 20 https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt -o "$RUNNER_TEMP/max-download.crt"
+            openssl x509 -in "$RUNNER_TEMP/max-download.crt" -out "$root"
+            fingerprint=$(openssl x509 -in "$root" -outform DER | sha256sum | cut -d ' ' -f 1)
+            [[ "$fingerprint" == d26d2d0231b7c39f92cc738512ba54103519e4405d68b5bd703e9788ca8ecf31 ]]
+            status=0
+            code=$(curl -q --silent --show-error --cacert "$root" --max-time 15 --output /dev/null --write-out '%{http_code}' "https://$host/me") || status=$?
+            echo "With verified Russian Trusted Root CA, curl exit=$status HTTP=$code"
           fi
           if [[ "$status" != 0 || "$code" != 401 ]]; then
             echo "::warning::Expected HTTP 401 without credentials. Check TLS trust and network availability."
