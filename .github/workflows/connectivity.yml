@@ -1,0 +1,25 @@
+name: MAX connectivity
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/connectivity.yml'
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the public MAX API without credentials
+        shell: bash
+        run: |
+          host=platform-api2.max.ru
+          status=0
+          code=$(curl -q --silent --show-error --max-time 15 --output /dev/null --write-out '%{http_code}' "https://$host/me") || status=$?
+          echo "curl exit=$status HTTP=$code"
+          if [[ "$status" == 60 ]]; then
+            timeout 15 openssl s_client -connect "$host:443" -servername "$host" -verify_return_error -brief </dev/null || true
+          fi
+          if [[ "$status" != 0 || "$code" != 401 ]]; then
+            echo "::warning::Expected HTTP 401 without credentials. Check TLS trust and network availability."
+          fi
