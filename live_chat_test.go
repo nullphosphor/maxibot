@@ -1,0 +1,41 @@
+//go:build integration
+
+package maxibot_test
+
+import (
+	"context"
+	"os"
+	"strconv"
+	"testing"
+	"time"
+
+	maxi "github.com/nullphosphor/maxibot"
+)
+
+// TestLiveChat reads only the configured chat and the bot's own membership.
+func TestLiveChat(t *testing.T) {
+	id, err := strconv.ParseInt(os.Getenv("MAX_CHAT_ID"), 10, 64)
+	if err != nil || id == 0 || os.Getenv("MAX_BOT_TOKEN") == "" {
+		t.Fatal("set MAX_BOT_TOKEN and MAX_CHAT_ID for a test group")
+	}
+	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	chat, err := bot.GetChat(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if chat.ChatID != id {
+		t.Fatal("unexpected chat")
+	}
+	self, err := bot.GetMembership(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !self.IsBot {
+		t.Fatal("membership does not describe a bot")
+	}
+}

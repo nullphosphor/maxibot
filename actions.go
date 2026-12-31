@@ -2,6 +2,7 @@ package maxibot
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -25,14 +26,15 @@ type CallbackAnswer struct {
 // MAX may report a failed operation in an HTTP 200 response.
 func (b *Bot) action(ctx context.Context, method, path string, q url.Values, body any) error {
 	var result struct {
-		Success bool   `json:"success"`
-		Code    string `json:"code"`
-		Message string `json:"message"`
+		Success json.RawMessage `json:"success"`
+		Code    string          `json:"code"`
+		Message string          `json:"message"`
 	}
 	if err := b.request(ctx, method, path, q, body, &result); err != nil {
 		return err
 	}
-	if !result.Success {
+	// Some MAX endpoints encode failure as the string "false".
+	if string(result.Success) != "true" {
 		if result.Message == "" {
 			result.Message = "operation failed: " + path
 		}

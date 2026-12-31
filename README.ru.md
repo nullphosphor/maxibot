@@ -144,3 +144,56 @@ if err != nil { log.Fatal(err) }
 Only требует совпадения всех фильтров. Также доступны HasText, HasAttachment("image") и пользовательские функции вида `func(maxi.Context) bool`. Отклонённые события пропускаются без вызова другого маршрута. Группы разделяют общий реестр команд.
 
 Глобальные middleware запускаются перед групповыми. Logger записывает тип события, длительность и признак ошибки. Recover с функцией отчёта позволяет продолжить работу после паники, а Recover(nil) возвращает ErrHandlerPanic. RateLimit ограничивает число вызовов одного пользователя в фиксированном окне в рамках процесса. Лимит общий для маршрутов с одним экземпляром RateLimit. Превышение лимита пропускает событие без ответа.
+
+## Чаты и участники
+
+Запустите `go run ./examples/chat` с токеном бота и отключёнными вебхуками. Команда /chat в группе показывает название и число участников. [Пример](examples/chat/main.go) не меняет настройки и права.
+
+| Задача | Методы |
+| --- | --- |
+| Получить ID без запроса к MAX | `c.ChatID()` |
+| Загрузить информацию о чате | `c.Chat()`, `bot.GetChat` |
+| Изменить название, описание или аватар | `bot.EditChat` с `maxi.ChatPatch` |
+| Показать индикатор активности | `c.Typing()`, `bot.SendChatAction` |
+| Управлять закреплением | `c.Pin(false)`, `c.Unpin()`, `bot.GetPinnedMessage` |
+| Узнать роль автора события или самого бота | `c.SenderMember()`, `bot.GetMembership` |
+| Найти одного участника или список | `bot.GetMember`, `bot.GetMembers` |
+| Управлять составом чата | `bot.AddMembers`, `bot.RemoveMember`, `bot.LeaveChat` |
+| Проверить и изменить права | `bot.GetAdmins`, `bot.SetAdmins`, `bot.RevokeAdmin` |
+
+В ChatPatch пропущенные поля сохраняются. Указатель на пустую строку в Description очищает описание. Если закреплённого сообщения нет, GetPinnedMessage возвращает nil без ошибки. Для события без ID чата ChatID возвращает ErrNoChatID.
+
+### Постраничная выдача
+
+~~~go
+func countAdmins(ctx context.Context, bot *maxi.Bot, chatID int64) (int, error) {
+    opts := maxi.MembersOptions{Count: 100}
+    total := 0
+    for {
+        page, err := bot.GetMembers(ctx, chatID, opts)
+        if err != nil { return 0, err }
+        for _, member := range page.Members {
+            if member.IsAdmin || member.IsOwner { total++ }
+        }
+        if page.Marker == nil { return total, nil }
+        opts.Marker = page.Marker
+    }
+}
+~~~
+
+Если нужны только администраторы, быстрее вызвать GetAdmins. Чтобы найти конкретных пользователей, передайте `maxi.MembersOptions{UserIDs: []int64{11, 22}}` без Count и Marker.
+
+### Доступ к командам
+
+Перед изменением чата проверяйте право инициатора на конкретное действие. Например, следующий обработчик разрешает снять закрепление только владельцу. Боту также нужны собственные права на эту операцию.
+
+~~~go
+func unpin(c maxi.Context) error {
+    actor, err := c.SenderMember()
+    if err != nil { return err }
+    if !actor.IsOwner { return c.Send("Команда доступна владельцу чата.") }
+    return c.Unpin()
+}
+~~~
+
+Для проверки подключения к MAX задайте MAX_BOT_TOKEN и MAX_CHAT_ID тестовой группы, где бот уже состоит. Команда `go test -tags=integration -run '^TestLiveChat$' -count=1 .` запрашивает сведения о группе и членство самого бота. Обычные тесты не обращаются к MAX.
