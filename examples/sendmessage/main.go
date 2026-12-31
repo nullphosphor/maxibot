@@ -7,11 +7,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nullphosphor/maxibot"
+	maxi "github.com/nullphosphor/maxibot"
 )
 
 func main() {
-	bot, err := maxibot.NewBot(maxibot.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -22,7 +22,7 @@ func main() {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	text := "Hello from maxibot!"
-	_, err = bot.SendMessage(ctx, maxibot.SendMessageOptions{ChatID: &id}, maxibot.NewMessageBody{Text: &text})
+	_, err = bot.SendMessage(ctx, maxi.SendMessageOptions{ChatID: &id}, maxi.NewMessageBody{Text: &text})
 	if err != nil {
 		log.Fatal(err)
 	}
