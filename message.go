@@ -2,6 +2,11 @@ package maxibot
 
 // Message represents a message in a MAX chat or channel.
 type Message struct {
+	ScheduledAt *int64         `json:"scheduled_at,omitempty"`
+	Link        *LinkedMessage `json:"link,omitempty"`
+	Stat        *struct {
+		Views int64 `json:"views"`
+	} `json:"stat,omitempty"`
 	Sender    *User        `json:"sender"`
 	Recipient Recipient    `json:"recipient"`
 	Timestamp int64        `json:"timestamp"`
@@ -15,4 +20,12 @@ type MessageBody struct {
 	MID         string       `json:"mid"` // Unique message ID.
 	Seq         int64        `json:"seq"`
 	Text        *string      `json:"text"`
+}
+
+// LinkedMessage describes the source of a reply or forward.
+type LinkedMessage struct {
+	Type    MessageLinkType `json:"type"`
+	Sender  *User           `json:"sender,omitempty"`
+	ChatID  *int64          `json:"chat_id,omitempty"`
+	Message *MessageBody    `json:"message,omitempty"`
 }

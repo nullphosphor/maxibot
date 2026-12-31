@@ -5,6 +5,8 @@ inspired by Telebot.
 
 [Быстрый старт на русском](README.ru.md) · [Interactive menu](examples/menu/main.go) · [Webhook server](examples/webhook/main.go)
 
+[MAX API method index](API.md) · [Scheduled reminder](examples/reminder/main.go)
+
 ## Status
 
 The project is under active development.
@@ -104,6 +106,16 @@ For an opt-in read-only smoke test, set MAX_BOT_TOKEN and MAX_CHAT_ID for a test
 Run `go run ./examples/rich` and send /start to try validated keyboard rows, HTML, Markdown and an in-memory file upload. Use EscapeHTML for user input and Send for untrusted plain text. NewKeyboard checks button limits, while Keyboard accepts unchecked layouts. SendUpload reuses the token on attachment.not.ready after 1, 2 and 4 seconds. Other errors return immediately.
 
 **Migration to v0.4.0**. On edits, nil Attachments preserves existing attachments. An explicit empty slice removes every attachment, including media and keyboard. Use nil if you previously passed an empty slice to leave attachments unchanged.
+
+## History, comments and scheduled messages
+
+Use GetMessages with a chat ID and time window or an explicit list of IDs. SetCommands replaces the MAX command menu independently of Handle. GetVideo resolves a video token to temporary URLs.
+
+**Migration to v0.5.0**. Send and Reply on comment events target the post thread. Missing post IDs fail closed. Use SendMessage with an explicit destination for separate channel posts.
+
+ScheduleMessage accepts a future time up to 365 days ahead. Reuse a stable UUID v4 IdempotencyKey on retries. Editing a scheduled time may change the message ID. Use the returned ID to cancel or edit it again. See the [reminder example](examples/reminder/main.go).
+
+With MAX_BOT_TOKEN set, run `go test -tags=integration -run TestLiveBot -count=1 .` to read the bot profile and subscriptions without consuming updates. Run `go test -run TestBotRoundTrip .` for the offline HTTP scenario.
 
 ## TLS certificates
 

@@ -39,3 +39,23 @@ func TestLiveChat(t *testing.T) {
 		t.Fatal("membership does not describe a bot")
 	}
 }
+
+// TestLiveBot verifies the configured token without consuming any updates.
+func TestLiveBot(t *testing.T) {
+	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	me, err := bot.GetMe(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !me.IsBot || me.UserID == 0 {
+		t.Fatal("expected a bot profile")
+	}
+	if _, err := bot.GetSubscriptions(ctx); err != nil {
+		t.Fatal(err)
+	}
+}

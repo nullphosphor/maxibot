@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 )
+
+var errEmptyResponse = fmt.Errorf("maxibot: empty response: %w", io.EOF)
 
 func (b *Bot) request(
 	ctx context.Context,
@@ -16,6 +19,10 @@ func (b *Bot) request(
 	query url.Values,
 	body, result any,
 ) error {
+	return b.requestWithKey(ctx, method, endpoint, query, body, result, "")
+}
+
+func (b *Bot) requestWithKey(ctx context.Context, method, endpoint string, query url.Values, body, result any, key string) error {
 	var reader io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)
@@ -45,6 +52,9 @@ func (b *Bot) request(
 		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("Authorization", b.token)
+	if key != "" {
+		req.Header.Set("Idempotency-Key", key)
+	}
 
 	resp, err := b.client.Do(req)
 	if err != nil {
@@ -60,6 +70,9 @@ func (b *Bot) request(
 
 	if result != nil {
 		if err := json.NewDecoder(resp.Body).Decode(result); err != nil {
+			if errors.Is(err, io.EOF) {
+				return errEmptyResponse
+			}
 			return fmt.Errorf("maxibot: decode response: %w", err)
 		}
 	} else {

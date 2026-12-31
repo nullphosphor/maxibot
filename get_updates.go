@@ -27,19 +27,28 @@ type UpdateList struct {
 
 // Update exposes common event fields and keeps the full payload for other event types.
 type Update struct {
-	UserID     *int64          `json:"user_id,omitempty"`
-	UserLocale string          `json:"user_locale,omitempty"`
-	PostID     string          `json:"post_id,omitempty"`
-	CommentID  string          `json:"comment_id,omitempty"`
-	Callback   *Callback       `json:"callback,omitempty"`
-	ChatID     *int64          `json:"chat_id,omitempty"`
-	User       *User           `json:"user,omitempty"`
-	Payload    string          `json:"payload,omitempty"`
-	MessageID  string          `json:"message_id,omitempty"`
-	UpdateType string          `json:"update_type"`
-	Timestamp  int64           `json:"timestamp"` // Unix milliseconds.
-	Message    *Message        `json:"message,omitempty"`
-	Raw        json.RawMessage `json:"-"`
+	Title       string          `json:"title,omitempty"`
+	MutedUntil  *int64          `json:"muted_until,omitempty"`
+	InviterID   *int64          `json:"inviter_id,omitempty"`
+	AdminID     *int64          `json:"admin_id,omitempty"`
+	BotID       *int64          `json:"bot_id,omitempty"`
+	IsChannel   *bool           `json:"is_channel,omitempty"`
+	IsAdmin     *bool           `json:"is_admin,omitempty"`
+	Permissions []string        `json:"permissions,omitempty"`
+	Reason      *int            `json:"reason,omitempty"`
+	UserID      *int64          `json:"user_id,omitempty"`
+	UserLocale  string          `json:"user_locale,omitempty"`
+	PostID      string          `json:"post_id,omitempty"`
+	CommentID   string          `json:"comment_id,omitempty"`
+	Callback    *Callback       `json:"callback,omitempty"`
+	ChatID      *int64          `json:"chat_id,omitempty"`
+	User        *User           `json:"user,omitempty"`
+	Payload     string          `json:"payload,omitempty"`
+	MessageID   string          `json:"message_id,omitempty"`
+	UpdateType  string          `json:"update_type"`
+	Timestamp   int64           `json:"timestamp"` // Unix milliseconds.
+	Message     *Message        `json:"message,omitempty"`
+	Raw         json.RawMessage `json:"-"`
 }
 
 // UnmarshalJSON retains event-specific fields even for unknown update types.
