@@ -48,6 +48,11 @@ func (b *Bot) AnswerCallback(ctx context.Context, id string, answer CallbackAnsw
 	if id == "" {
 		return errors.New("maxibot: missing callback ID")
 	}
+	if answer.Message != nil {
+		if err := answer.Message.Validate(); err != nil {
+			return err
+		}
+	}
 	return b.action(ctx, http.MethodPost, "/answers", url.Values{"callback_id": {id}}, answer)
 }
 
@@ -55,6 +60,9 @@ func (b *Bot) AnswerCallback(ctx context.Context, id string, answer CallbackAnsw
 func (b *Bot) EditMessage(ctx context.Context, id string, body NewMessageBody) error {
 	if id == "" {
 		return errors.New("maxibot: missing message ID")
+	}
+	if err := body.Validate(); err != nil {
+		return err
 	}
 	return b.action(ctx, http.MethodPut, "/messages", url.Values{"message_id": {id}}, body)
 }

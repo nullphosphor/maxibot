@@ -72,6 +72,14 @@ func (c Context) Args() []string {
 
 // SendBody posts a rich message and returns the server's message.
 func (c Context) SendBody(body NewMessageBody) (*Message, error) {
+	opts, err := c.destination()
+	if err != nil {
+		return nil, err
+	}
+	return c.bot.SendMessage(c.ctx, opts, body)
+}
+
+func (c Context) destination() (SendMessageOptions, error) {
 	msg := c.Message()
 	var opts SendMessageOptions
 	id, err := c.ChatID()
@@ -81,20 +89,14 @@ func (c Context) SendBody(body NewMessageBody) (*Message, error) {
 	case msg != nil && msg.Recipient.ChatType == ChatTypeDialog && c.Sender() != nil && c.Sender().UserID != 0:
 		opts.UserID = &c.Sender().UserID
 	default:
-		return nil, errors.New("maxibot: cannot determine chat for this update")
+		return opts, errors.New("maxibot: cannot determine chat for this update")
 	}
-	return c.bot.SendMessage(c.ctx, opts, body)
+	return opts, nil
 }
 
 // Reply quotes the current message.
 func (c Context) Reply(text string) error {
-	msg := c.Message()
-	if msg == nil || msg.Body == nil || msg.Body.MID == "" {
-		return errors.New("maxibot: missing message ID")
-	}
-	body := Text(text)
-	body.Link = &NewMessageLink{Type: MessageLinkTypeReply, MID: msg.Body.MID}
-	_, err := c.SendBody(body)
+	_, err := c.ReplyBody(Text(text))
 	return err
 }
 

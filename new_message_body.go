@@ -1,5 +1,10 @@
 package maxibot
 
+import (
+	"errors"
+	"unicode/utf8"
+)
+
 // TextFormat represents the formatting mode of a message.
 type TextFormat string
 
@@ -13,7 +18,8 @@ const (
 
 // NewMessageBody represents the content and options of a new message.
 type NewMessageBody struct {
-	Attachments []Attachment    `json:"attachments,omitempty"`
+	// Nil preserves attachments on edit. An empty slice removes all of them.
+	Attachments []Attachment    `json:"attachments,omitzero"`
 	Text        *string         `json:"text,omitempty"`
 	Link        *NewMessageLink `json:"link,omitempty"`
 	Notify      *bool           `json:"notify,omitempty"`
@@ -35,4 +41,29 @@ const (
 type NewMessageLink struct {
 	Type MessageLinkType `json:"type"`
 	MID  string          `json:"mid"` // Original message ID.
+}
+
+// Validate checks local message limits. MAX validates attachment-specific payloads.
+func (m NewMessageBody) Validate() error {
+	if m.Text != nil && utf8.RuneCountInString(*m.Text) > 4000 {
+		return errors.New("maxibot: message exceeds 4000 characters")
+	}
+	if len(m.Attachments) > 12 {
+		return errors.New("maxibot: maximum 12 attachments")
+	}
+	keyboard := false
+	for _, a := range m.Attachments {
+		switch a.Type {
+		case "inline_keyboard":
+			if keyboard {
+				return errors.New("maxibot: only one keyboard per message")
+			}
+			keyboard = true
+		case "sticker":
+			if len(m.Attachments) != 1 {
+				return errors.New("maxibot: sticker must be the only attachment")
+			}
+		}
+	}
+	return nil
 }
