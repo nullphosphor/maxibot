@@ -11,7 +11,8 @@ type Message struct {
 
 // MessageBody represents the content of a message.
 type MessageBody struct {
-	MID  string  `json:"mid"` // Unique message ID.
-	Seq  int64   `json:"seq"`
-	Text *string `json:"text"`
+	Attachments []Attachment `json:"attachments,omitempty"`
+	MID         string       `json:"mid"` // Unique message ID.
+	Seq         int64        `json:"seq"`
+	Text        *string      `json:"text"`
 }

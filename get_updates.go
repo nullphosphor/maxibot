@@ -27,6 +27,15 @@ type UpdateList struct {
 
 // Update exposes common event fields and keeps the full payload for other event types.
 type Update struct {
+	UserID     *int64          `json:"user_id,omitempty"`
+	UserLocale string          `json:"user_locale,omitempty"`
+	PostID     string          `json:"post_id,omitempty"`
+	CommentID  string          `json:"comment_id,omitempty"`
+	Callback   *Callback       `json:"callback,omitempty"`
+	ChatID     *int64          `json:"chat_id,omitempty"`
+	User       *User           `json:"user,omitempty"`
+	Payload    string          `json:"payload,omitempty"`
+	MessageID  string          `json:"message_id,omitempty"`
 	UpdateType string          `json:"update_type"`
 	Timestamp  int64           `json:"timestamp"` // Unix milliseconds.
 	Message    *Message        `json:"message,omitempty"`
