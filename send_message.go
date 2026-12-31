@@ -16,13 +16,9 @@ type SendMessageOptions struct {
 	DisableLinkPreview bool
 }
 
-// SendMessage sends body to exactly one recipient, either a user or a chat.
-func (b *Bot) SendMessage(ctx context.Context, opts SendMessageOptions, body NewMessageBody) (*Message, error) {
+func (opts SendMessageOptions) query() (url.Values, error) {
 	if (opts.UserID == nil) == (opts.ChatID == nil) {
 		return nil, errors.New("maxibot: SendMessage requires exactly one of UserID or ChatID")
-	}
-	if err := body.Validate(); err != nil {
-		return nil, err
 	}
 	query := url.Values{}
 	if opts.UserID != nil {
@@ -34,6 +30,18 @@ func (b *Bot) SendMessage(ctx context.Context, opts SendMessageOptions, body New
 		query.Set("disable_link_preview", "true")
 	}
 
+	return query, nil
+}
+
+// SendMessage sends body to exactly one recipient, either a user or a chat.
+func (b *Bot) SendMessage(ctx context.Context, opts SendMessageOptions, body NewMessageBody) (*Message, error) {
+	query, err := opts.query()
+	if err != nil {
+		return nil, err
+	}
+	if err := body.Validate(); err != nil {
+		return nil, err
+	}
 	var response struct {
 		Message *Message `json:"message"`
 	}

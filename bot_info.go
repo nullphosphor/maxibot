@@ -2,8 +2,10 @@ package maxibot
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
+	"unicode/utf8"
 )
 
 // BotInfo represents information about a MAX bot.
@@ -30,4 +32,24 @@ func (b *Bot) GetMe(ctx context.Context) (*BotInfo, error) {
 	}
 
 	return &response, nil
+}
+
+// SetCommands replaces MAX's command menu. An explicit empty slice clears it.
+// This does not register or remove local handlers.
+func (b *Bot) SetCommands(ctx context.Context, commands []BotCommand) ([]BotCommand, error) {
+	if commands == nil || len(commands) > 32 {
+		return nil, errors.New("maxibot: provide a non-nil list of at most 32 commands")
+	}
+	for _, cmd := range commands {
+		if cmd.Name == "" || utf8.RuneCountInString(cmd.Name) > 64 || cmd.Description != nil && (*cmd.Description == "" || utf8.RuneCountInString(*cmd.Description) > 128) {
+			return nil, errors.New("maxibot: invalid command name or description")
+		}
+	}
+	var result struct {
+		Commands []BotCommand `json:"commands"`
+	}
+	if err := b.request(ctx, http.MethodPatch, "/me/commands", nil, map[string][]BotCommand{"commands": commands}, &result); err != nil {
+		return nil, err
+	}
+	return result.Commands, nil
 }

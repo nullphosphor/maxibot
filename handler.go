@@ -58,12 +58,22 @@ func (b *Bot) register(r route, handler HandlerFunc, local ...MiddlewareFunc) er
 }
 
 const (
-	MessageCreated  = "message_created"
-	MessageEdited   = "message_edited"
-	MessageRemoved  = "message_removed"
-	MessageCallback = "message_callback"
-	BotStarted      = "bot_started"
-	BotStopped      = "bot_stopped"
+	MessageCreated             = "message_created"
+	MessageEdited              = "message_edited"
+	MessageRemoved             = "message_removed"
+	MessageCallback            = "message_callback"
+	BotStarted                 = "bot_started"
+	BotStopped                 = "bot_stopped"
+	BotAdded                   = "bot_added"
+	BotRemoved                 = "bot_removed"
+	ChatTitleChanged           = "chat_title_changed"
+	DialogCleared              = "dialog_cleared"
+	DialogMuted                = "dialog_muted"
+	DialogUnmuted              = "dialog_unmuted"
+	DialogRemoved              = "dialog_removed"
+	UserAdded                  = "user_added"
+	UserRemoved                = "user_removed"
+	BotAdminPermissionsChanged = "bot_admin_permissions_changed"
 )
 
 // Dispatch runs at most one handler. Specific commands and callbacks take
@@ -72,6 +82,10 @@ func (b *Bot) Dispatch(ctx context.Context, update Update) error {
 	c := b.NewContext(ctx, update)
 	var match route
 	switch update.UpdateType {
+	case CommentCreated, CommentEdited:
+		if msg := c.Message(); msg != nil && msg.Sender != nil && msg.Sender.IsBot {
+			return nil
+		}
 	case MessageCreated:
 		if sender := c.Sender(); sender == nil || sender.IsBot {
 			return nil

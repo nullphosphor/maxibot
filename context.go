@@ -72,6 +72,9 @@ func (c Context) Args() []string {
 
 // SendBody posts a rich message and returns the server's message.
 func (c Context) SendBody(body NewMessageBody) (*Message, error) {
+	if c.isComment() {
+		return c.bot.SendComment(c.ctx, c.commentPost(), body)
+	}
 	opts, err := c.destination()
 	if err != nil {
 		return nil, err
@@ -80,6 +83,9 @@ func (c Context) SendBody(body NewMessageBody) (*Message, error) {
 }
 
 func (c Context) destination() (SendMessageOptions, error) {
+	if c.isComment() {
+		return SendMessageOptions{}, errors.New("maxibot: comments require a post destination")
+	}
 	msg := c.Message()
 	var opts SendMessageOptions
 	id, err := c.ChatID()
