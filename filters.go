@@ -49,16 +49,5 @@ func FromUsers(ids ...int64) Filter {
 
 // HasAttachment matches a MAX attachment type such as image or file.
 func HasAttachment(kind string) Filter {
-	return func(c Context) bool {
-		msg := c.Message()
-		if msg == nil || msg.Body == nil {
-			return false
-		}
-		for _, a := range msg.Body.Attachments {
-			if a.Type == kind {
-				return true
-			}
-		}
-		return false
-	}
+	return func(c Context) bool { _, ok := c.Attachment(kind); return ok }
 }

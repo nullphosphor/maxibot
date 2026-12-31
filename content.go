@@ -1,0 +1,150 @@
+package maxibot
+
+import (
+	"encoding/json"
+	"errors"
+	"math"
+	"strings"
+)
+
+// ContactPayload contains a MAX contact or vCard. Hash and MaxInfo are
+// received metadata. A decoded contact is not proof of the sender's identity.
+type ContactPayload struct {
+	Name      string `json:"name,omitempty"`
+	ContactID int64  `json:"contact_id,omitempty"`
+	VCFInfo   string `json:"vcf_info,omitempty"`
+	Hash      string `json:"hash,omitempty"`
+	MaxInfo   *User  `json:"max_info,omitempty"`
+}
+
+// MediaPayload contains the reusable token and optional temporary download URL.
+type MediaPayload struct {
+	Token   string `json:"token"`
+	URL     string `json:"url,omitempty"`
+	PhotoID *int64 `json:"photo_id,omitempty"`
+}
+
+// Contact builds a card for a registered MAX user.
+func Contact(name string, userID int64) (Attachment, error) {
+	if userID <= 0 {
+		return Attachment{}, errors.New("maxibot: invalid contact ID")
+	}
+	return contactAttachment(ContactPayload{Name: name, ContactID: userID})
+}
+
+// VCard attaches an existing vCard string.
+func VCard(name, vcf string) (Attachment, error) {
+	if strings.TrimSpace(vcf) == "" {
+		return Attachment{}, errors.New("maxibot: missing vCard")
+	}
+	return contactAttachment(ContactPayload{Name: name, VCFInfo: vcf})
+}
+
+func contactAttachment(contact ContactPayload) (Attachment, error) {
+	data, err := json.Marshal(contact)
+	if err != nil {
+		return Attachment{}, err
+	}
+	return Attachment{Type: "contact", Payload: data}, nil
+}
+
+// Location creates an attachment with top-level coordinates, including zero.
+func Location(latitude, longitude float64) (Attachment, error) {
+	a := Attachment{Type: "location", Latitude: &latitude, Longitude: &longitude}
+	if _, _, ok := a.Coordinates(); !ok {
+		return Attachment{}, errors.New("maxibot: invalid latitude or longitude")
+	}
+	return a, nil
+}
+
+// Coordinates returns latitude and longitude when both are present and in range.
+func (a Attachment) Coordinates() (latitude, longitude float64, ok bool) {
+	if a.Type != "location" || a.Latitude == nil || a.Longitude == nil {
+		return 0, 0, false
+	}
+	lat, lon := *a.Latitude, *a.Longitude
+	if !(math.Abs(lat) <= 90 && math.Abs(lon) <= 180) {
+		return 0, 0, false
+	}
+	return lat, lon, true
+}
+
+// DecodeContact reads a contact without modifying the original raw payload.
+func (a Attachment) DecodeContact() (*ContactPayload, error) {
+	if a.Type != "contact" {
+		return nil, errors.New("maxibot: expected a contact")
+	}
+	var data *ContactPayload
+	if err := json.Unmarshal(a.Payload, &data); err != nil {
+		return nil, err
+	}
+	if data == nil {
+		return nil, errors.New("maxibot: missing contact payload")
+	}
+	return data, nil
+}
+
+// DecodeMedia reads the payload of an image, audio, video or file.
+func (a Attachment) DecodeMedia() (*MediaPayload, error) {
+	switch a.Type {
+	case "image", "audio", "video", "file":
+	default:
+		return nil, errors.New("maxibot: expected media")
+	}
+	var data MediaPayload
+	if err := json.Unmarshal(a.Payload, &data); err != nil {
+		return nil, err
+	}
+	if data.Token == "" && data.URL == "" {
+		return nil, errors.New("maxibot: missing media token or URL")
+	}
+	return &data, nil
+}
+
+// ReuseMedia creates a fresh outbound attachment without copying download URLs.
+func (a Attachment) ReuseMedia() (Attachment, error) {
+	data, err := a.DecodeMedia()
+	if err != nil {
+		return Attachment{}, err
+	}
+	if data.Token == "" {
+		return Attachment{}, errors.New("maxibot: media has no reusable token")
+	}
+	return Media(a.Type, data.Token), nil
+}
+
+// Attachments returns the message's attachments in order. Treat them as read-only.
+func (c Context) Attachments() []Attachment {
+	if msg := c.Message(); msg != nil && msg.Body != nil {
+		return msg.Body.Attachments
+	}
+	return nil
+}
+
+// Attachment returns the first attachment matching kind.
+func (c Context) Attachment(kind string) (Attachment, bool) {
+	for _, a := range c.Attachments() {
+		if a.Type == kind {
+			return a, true
+		}
+	}
+	return Attachment{}, false
+}
+
+// SendLocation posts coordinates to the current chat.
+func (c Context) SendLocation(latitude, longitude float64) error {
+	a, err := Location(latitude, longitude)
+	if err != nil {
+		return err
+	}
+	return c.SendMedia("", a)
+}
+
+// SendContact posts a registered user's contact card to the current chat.
+func (c Context) SendContact(name string, userID int64) error {
+	a, err := Contact(name, userID)
+	if err != nil {
+		return err
+	}
+	return c.SendMedia("", a)
+}

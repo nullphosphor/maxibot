@@ -14,12 +14,23 @@ type Message struct {
 	URL       *string      `json:"url"`
 }
 
+// MarkupElement records MAX's original text offsets and link metadata.
+type MarkupElement struct {
+	Type     string `json:"type"`
+	From     int    `json:"from"`
+	Length   int    `json:"length"`
+	URL      string `json:"url,omitempty"`
+	UserLink string `json:"user_link,omitempty"`
+	UserID   *int64 `json:"user_id,omitempty"`
+}
+
 // MessageBody represents the content of a message.
 type MessageBody struct {
-	Attachments []Attachment `json:"attachments,omitempty"`
-	MID         string       `json:"mid"` // Unique message ID.
-	Seq         int64        `json:"seq"`
-	Text        *string      `json:"text"`
+	Markup      []MarkupElement `json:"markup,omitempty"`
+	Attachments []Attachment    `json:"attachments,omitempty"`
+	MID         string          `json:"mid"` // Unique message ID.
+	Seq         int64           `json:"seq"`
+	Text        *string         `json:"text"`
 }
 
 // LinkedMessage describes the source of a reply or forward.

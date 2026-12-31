@@ -4,8 +4,16 @@ import "encoding/json"
 
 // Attachment preserves arbitrary MAX payloads on both incoming and outgoing messages.
 type Attachment struct {
-	Type    string          `json:"type"`
-	Payload json.RawMessage `json:"payload"`
+	Type      string          `json:"type"`
+	Payload   json.RawMessage `json:"payload,omitempty"`
+	Latitude  *float64        `json:"latitude,omitempty"`
+	Longitude *float64        `json:"longitude,omitempty"`
+	Filename  string          `json:"filename,omitempty"`
+	Size      int64           `json:"size,omitempty"`
+	Duration  int             `json:"duration,omitempty"`
+	Width     int             `json:"width,omitempty"`
+	Height    int             `json:"height,omitempty"`
+	VideoType string          `json:"video_type,omitempty"`
 }
 
 // Button describes an inline keyboard button.

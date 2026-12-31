@@ -117,6 +117,14 @@ ScheduleMessage accepts a future time up to 365 days ahead. Reuse a stable UUID 
 
 With MAX_BOT_TOKEN set, run `go test -tags=integration -run TestLiveBot -count=1 .` to read the bot profile and subscriptions without consuming updates. Run `go test -run TestBotRoundTrip .` for the offline HTTP scenario.
 
+## Dynamic callbacks and incoming attachments
+
+Run `go run ./examples/pages` and send /pages in a private dialog. OnCallbackPrefix matches the longest registered prefix after exact callbacks. CallbackData gives the remaining suffix. Validate it before use. AnswerWithMessage acknowledges and updates the message in one request.
+
+Use Context.Attachment to find a file, contact or location. ReuseMedia produces a token-only attachment. DecodeContact does not verify identity. Coordinates preserves zero values. Edit and Delete choose the message or comment endpoint from the event. Check permissions before editing, deleting or forwarding content.
+
+For v0.6.0 use keyed Attachment and MessageBody literals because new fields were added. Use Location for coordinates. A contact can only be paired with a keyboard.
+
 ## TLS certificates
 
 The MAX API uses certificates issued by the Russian
