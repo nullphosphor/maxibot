@@ -3,6 +3,8 @@
 A simple and idiomatic Go framework for building MAX bots,
 inspired by Telebot.
 
+[Быстрый старт на русском](README.ru.md) · [Interactive menu](examples/menu/main.go) · [Webhook server](examples/webhook/main.go)
+
 ## Status
 
 The project is under active development.
@@ -17,8 +19,12 @@ The public API may change before the first stable release.
 - Sending messages to users and chats (`SendMessage`)
 - Receiving a batch of events (`GetUpdates`)
 - Continuous long polling (`Updates`)
+- Commands, event handlers, middleware and authenticated webhooks
+- Inline keyboards, callback answers, quoted replies and message editing
+- Streaming multipart uploads for images, files, audio and video
 
 ## Installation
+nRequires Go 1.25 or newer. The library uses only the standard library at runtime.
 
 ```bash
 go get github.com/nullphosphor/maxibot
@@ -70,6 +76,14 @@ Inside the polling loop, call `c := bot.NewContext(ctx, update)`. Use `c.Text()`
 ## Middleware
 
 Call `bot.Use(first, second)` before registering commands and check the returned error. Each subsequent `Handle` wraps its handler once. The first middleware runs first and can call `next(c)` or return early to stop processing. Earlier registrations keep their original chain. See `examples/ping` for a logging example.
+
+## Events and buttons
+
+Register `bot.On(maxi.BotStarted, welcome)` to handle the start event. Use `bot.On(maxi.MessageCreated, fallback)` for unmatched user messages. `bot.OnCallback("ping", handler)` matches the exact payload of `maxi.CallbackButton("Ping", "ping")`. Use `c.Answer("Pong")` to acknowledge it. See [the menu example](examples/menu/main.go).
+
+## Webhooks
+
+Use a dedicated random `MAX_WEBHOOK_SECRET` and serve [the webhook example](examples/webhook/main.go) behind an HTTPS reverse proxy forwarding /max to 127.0.0.1:8080. Set `MAX_WEBHOOK_URL` to the public URL including /max. Run `WEBHOOK_ACTION=subscribe go run ./examples/webhook` once after the server is reachable. Use `WEBHOOK_ACTION=unsubscribe` before switching back to polling. Requests are limited to 1 MiB. Concurrent delivery and retries require thread-safe, idempotent handlers.
 
 ## TLS certificates
 

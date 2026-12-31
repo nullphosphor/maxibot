@@ -3,6 +3,7 @@ package maxibot
 import (
 	"context"
 	"errors"
+	"strings"
 )
 
 // Context binds a single update to the bot that received it.
@@ -30,8 +31,14 @@ func (c Context) Update() Update { return c.update }
 // Message returns the event's message, if present.
 func (c Context) Message() *Message { return c.update.Message }
 
-// Sender returns the message author, if present.
+// Sender returns the actor, including the user who clicked a button.
 func (c Context) Sender() *User {
+	if c.update.Callback != nil {
+		return &c.update.Callback.User
+	}
+	if c.update.User != nil {
+		return c.update.User
+	}
 	if msg := c.Message(); msg != nil {
 		return msg.Sender
 	}
@@ -50,16 +57,52 @@ func (c Context) Text() string {
 // Send posts plain text to the original chat. For incoming dialogs without
 // a chat ID, it addresses the sender directly.
 func (c Context) Send(text string) error {
+	_, err := c.SendBody(Text(text))
+	return err
+}
+
+// Args splits the text following a command on whitespace.
+func (c Context) Args() []string {
+	fields := strings.Fields(c.Text())
+	if len(fields) < 2 || !strings.HasPrefix(fields[0], "/") {
+		return nil
+	}
+	return fields[1:]
+}
+
+// SendBody posts a rich message and returns the server's message.
+func (c Context) SendBody(body NewMessageBody) (*Message, error) {
 	msg := c.Message()
 	var opts SendMessageOptions
 	switch {
 	case msg != nil && msg.Recipient.ChatID != nil:
 		opts.ChatID = msg.Recipient.ChatID
-	case msg != nil && msg.Recipient.ChatType == ChatTypeDialog && msg.Sender != nil && msg.Sender.UserID != 0:
-		opts.UserID = &msg.Sender.UserID
+	case c.update.ChatID != nil:
+		opts.ChatID = c.update.ChatID
+	case msg != nil && msg.Recipient.ChatType == ChatTypeDialog && c.Sender() != nil && c.Sender().UserID != 0:
+		opts.UserID = &c.Sender().UserID
 	default:
-		return errors.New("maxibot: cannot determine chat for this update")
+		return nil, errors.New("maxibot: cannot determine chat for this update")
 	}
-	_, err := c.bot.SendMessage(c.ctx, opts, NewMessageBody{Text: &text})
+	return c.bot.SendMessage(c.ctx, opts, body)
+}
+
+// Reply quotes the current message.
+func (c Context) Reply(text string) error {
+	msg := c.Message()
+	if msg == nil || msg.Body == nil || msg.Body.MID == "" {
+		return errors.New("maxibot: missing message ID")
+	}
+	body := Text(text)
+	body.Link = &NewMessageLink{Type: MessageLinkTypeReply, MID: msg.Body.MID}
+	_, err := c.SendBody(body)
 	return err
+}
+
+// Answer acknowledges a callback with an optional notification.
+func (c Context) Answer(notification string) error {
+	if c.update.Callback == nil {
+		return errors.New("maxibot: missing callback")
+	}
+	return c.bot.AnswerCallback(c.ctx, c.update.Callback.CallbackID, CallbackAnswer{Notification: notification})
 }

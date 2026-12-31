@@ -13,10 +13,11 @@ const (
 
 // NewMessageBody represents the content and options of a new message.
 type NewMessageBody struct {
-	Text   *string         `json:"text,omitempty"`
-	Link   *NewMessageLink `json:"link,omitempty"`
-	Notify *bool           `json:"notify,omitempty"`
-	Format TextFormat      `json:"format,omitempty"`
+	Attachments []Attachment    `json:"attachments,omitempty"`
+	Text        *string         `json:"text,omitempty"`
+	Link        *NewMessageLink `json:"link,omitempty"`
+	Notify      *bool           `json:"notify,omitempty"`
+	Format      TextFormat      `json:"format,omitempty"`
 }
 
 // MessageLinkType represents the type of a linked message.

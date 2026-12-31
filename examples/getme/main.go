@@ -2,10 +2,10 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"os"
 
-	"github.com/k0kubun/pp/v3"
 	maxi "github.com/nullphosphor/maxibot"
 )
 
@@ -23,5 +23,5 @@ func main() {
 		log.Fatal(err)
 	}
 
-	pp.Println(botInfo)
+	fmt.Printf("Bot %s (ID %d)\n", botInfo.FirstName, botInfo.UserID)
 }
