@@ -8,9 +8,10 @@ import (
 
 // Context binds a single update to the bot that received it.
 type Context struct {
-	ctx    context.Context
-	bot    *Bot
-	update Update
+	callbackPrefix string
+	ctx            context.Context
+	bot            *Bot
+	update         Update
 }
 
 // NewContext creates a context for handling one update.
@@ -108,8 +109,12 @@ func (c Context) Reply(text string) error {
 
 // Answer acknowledges a callback with an optional notification.
 func (c Context) Answer(notification string) error {
+	return c.answer(CallbackAnswer{Notification: notification})
+}
+
+func (c Context) answer(answer CallbackAnswer) error {
 	if c.update.Callback == nil {
 		return errors.New("maxibot: missing callback")
 	}
-	return c.bot.AnswerCallback(c.ctx, c.update.Callback.CallbackID, CallbackAnswer{Notification: notification})
+	return c.bot.AnswerCallback(c.ctx, c.update.Callback.CallbackID, answer)
 }

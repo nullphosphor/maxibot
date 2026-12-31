@@ -14,16 +14,17 @@ const defaultURL = "https://platform-api2.max.ru"
 
 // Bot represents a MAX bot instance.
 type Bot struct {
-	store      StateStore
-	storeOnce  sync.Once
-	dialogs    dialogLocks
-	hasStates  bool
-	handlersMu sync.RWMutex
-	handlers   map[route]HandlerFunc
-	middleware []MiddlewareFunc
-	token      string
-	client     *http.Client
-	url        string
+	store            StateStore
+	storeOnce        sync.Once
+	dialogs          dialogLocks
+	hasStates        bool
+	handlersMu       sync.RWMutex
+	handlers         map[route]HandlerFunc
+	callbackPrefixes []string
+	middleware       []MiddlewareFunc
+	token            string
+	client           *http.Client
+	url              string
 }
 
 // NewBot creates a new Bot with the provided settings.

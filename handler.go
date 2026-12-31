@@ -53,6 +53,9 @@ func (b *Bot) register(r route, handler HandlerFunc, local ...MiddlewareFunc) er
 	if r.kind == "state" {
 		b.hasStates = true
 	}
+	if r.kind == "callback_prefix" {
+		b.callbackPrefixes = append(b.callbackPrefixes, r.key)
+	}
 	b.handlers[r] = handler
 	return nil
 }
@@ -104,6 +107,14 @@ func (b *Bot) Dispatch(ctx context.Context, update Update) error {
 	}
 	b.handlersMu.RLock()
 	handler := b.handlers[match]
+	if handler == nil && match.kind == "callback" {
+		for _, prefix := range b.callbackPrefixes {
+			if len(prefix) > len(c.callbackPrefix) && strings.HasPrefix(match.key, prefix) {
+				c.callbackPrefix = prefix
+				handler = b.handlers[route{"callback_prefix", prefix}]
+			}
+		}
+	}
 	fallback := b.handlers[route{"event", update.UpdateType}]
 	states := b.hasStates
 	b.handlersMu.RUnlock()
