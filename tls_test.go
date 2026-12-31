@@ -27,12 +27,19 @@ func TestMAXClientOfficialRoot(t *testing.T) {
 	data, err := os.ReadFile(path)
 	require.NoError(t, err)
 	base := http.DefaultTransport.(*http.Transport)
-	config := base.TLSClientConfig
+	// Clone may lazily initialize HTTP/2 on the default transport.
+	before := base.Clone().TLSClientConfig
 	client, err := NewMAXHTTPClient(data)
 	require.NoError(t, err)
 	transport := client.Transport.(*http.Transport)
 	require.NotSame(t, base, transport)
-	require.Same(t, config, base.TLSClientConfig)
+	require.Same(t, base, http.DefaultTransport)
+	if before == nil {
+		require.Nil(t, base.TLSClientConfig)
+	} else {
+		require.Same(t, before.RootCAs, base.TLSClientConfig.RootCAs)
+	}
+	require.NotSame(t, base.TLSClientConfig, transport.TLSClientConfig)
 	require.NotNil(t, transport.TLSClientConfig.RootCAs)
 	require.False(t, transport.TLSClientConfig.InsecureSkipVerify)
 }
