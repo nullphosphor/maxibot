@@ -65,6 +65,10 @@ Register a command with `bot.Handle("/ping", handler)` and check the returned er
 
 Inside the polling loop, call `c := bot.NewContext(ctx, update)`. Use `c.Text()` to read text and `c.Send("pong")` to post to the same chat. For a direct message without a chat ID, `Send` uses the sender ID. Events without a destination return an error.
 
+## Middleware
+
+Call `bot.Use(first, second)` before registering commands and check the returned error. Each subsequent `Handle` wraps its handler once. The first middleware runs first and can call `next(c)` or return early to stop processing. Earlier registrations keep their original chain. See `examples/ping` for a logging example.
+
 ## TLS certificates
 
 The MAX API uses certificates issued by the Russian
