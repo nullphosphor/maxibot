@@ -8,6 +8,13 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 3s --health-timeout 2s --health-retries 10
+    env:
+      MAXIBOT_TEST_REDIS: 127.0.0.1:6379
     strategy:
       matrix:
         go: ['1.25.x', 'stable']

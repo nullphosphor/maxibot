@@ -5,7 +5,7 @@ import "errors"
 // MiddlewareFunc wraps a handler. Return without calling next to stop dispatch.
 type MiddlewareFunc func(next HandlerFunc) HandlerFunc
 
-// Use adds middleware to subsequently registered commands in registration order.
+// Use adds middleware to subsequently registered routes in registration order.
 // Call Use before Handle to cover all commands.
 func (b *Bot) Use(middleware ...MiddlewareFunc) error {
 	for _, m := range middleware {
@@ -20,15 +20,20 @@ func (b *Bot) Use(middleware ...MiddlewareFunc) error {
 }
 
 // wrapHandler builds the chain once, outside the registry lock.
-func (b *Bot) wrapHandler(handler HandlerFunc) (HandlerFunc, error) {
+func (b *Bot) wrapHandler(handler HandlerFunc, local []MiddlewareFunc) (HandlerFunc, error) {
 	b.handlersMu.RLock()
-	chain := b.middleware
+	global := b.middleware
 	b.handlersMu.RUnlock()
 
-	for i := len(chain) - 1; i >= 0; i-- {
-		handler = chain[i](handler)
-		if handler == nil {
-			return nil, errors.New("maxibot: middleware returned a nil handler")
+	for _, chain := range [][]MiddlewareFunc{local, global} {
+		for i := len(chain) - 1; i >= 0; i-- {
+			if chain[i] == nil {
+				return nil, errors.New("maxibot: nil middleware")
+			}
+			handler = chain[i](handler)
+			if handler == nil {
+				return nil, errors.New("maxibot: middleware returned a nil handler")
+			}
 		}
 	}
 	return handler, nil
