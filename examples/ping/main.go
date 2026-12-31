@@ -24,13 +24,8 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	for update, err := range bot.Updates(ctx) {
-		if err != nil {
-			log.Fatal(err)
-		}
-		if err := bot.Dispatch(ctx, update); err != nil {
-			log.Print(err)
-		}
+	if err := bot.Start(ctx); err != nil {
+		log.Fatal(err)
 	}
 }
 
