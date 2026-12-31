@@ -24,7 +24,7 @@ The public API may change before the first stable release.
 - Streaming multipart uploads for images, files, audio and video
 
 ## Installation
-nRequires Go 1.25 or newer. The library uses only the standard library at runtime.
+nRequires Go 1.25 or newer. The core package uses only the standard library at runtime. The optional redisstore package imports go-redis.
 
 ```bash
 go get github.com/nullphosphor/maxibot
@@ -84,6 +84,14 @@ Register `bot.On(maxi.BotStarted, welcome)` to handle the start event. Use `bot.
 ## Webhooks
 
 Use a dedicated random `MAX_WEBHOOK_SECRET` and serve [the webhook example](examples/webhook/main.go) behind an HTTPS reverse proxy forwarding /max to 127.0.0.1:8080. Set `MAX_WEBHOOK_URL` to the public URL including /max. Run `WEBHOOK_ACTION=subscribe go run ./examples/webhook` once after the server is reachable. Use `WEBHOOK_ACTION=unsubscribe` before switching back to polling. Requests are limited to 1 MiB. Concurrent delivery and retries require thread-safe, idempotent handlers.
+
+## Conversations and filters
+
+Run `go run ./examples/dialog` and send /start in a private chat. The [example](examples/dialog/main.go) uses OnState for step routing, Group for local middleware and Only for filters. Commands bypass state handlers. Use SetState to replace the step and its string map, State to read a snapshot and ClearState to end a conversation.
+
+The default per-bot memory store has no expiry. Use NewMemoryStore with a positive TTL or redisstore.New with a separate key prefix per bot. With OnState, one Bot serializes events per chat and actor. Route each conversation to one worker across replicas. Redis persistence does not provide distributed locking.
+
+Run Redis integration tests with `MAXIBOT_TEST_REDIS=127.0.0.1:6379 go test -race ./...` against an isolated Redis instance.
 
 ## TLS certificates
 

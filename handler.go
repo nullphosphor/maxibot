@@ -13,10 +13,13 @@ type HandlerFunc func(Context) error
 // Handle registers a case-sensitive slash command. Duplicate registrations
 // return an error and leave the original handler in place.
 func (b *Bot) Handle(command string, handler HandlerFunc) error {
+	return b.handle(command, handler, nil)
+}
+func (b *Bot) handle(command string, handler HandlerFunc, chain []MiddlewareFunc) error {
 	if len(command) < 2 || command[0] != '/' || strings.IndexFunc(command, unicode.IsSpace) >= 0 {
 		return errors.New("maxibot: expected a slash command without whitespace")
 	}
-	return b.register(route{"command", command}, handler)
+	return b.register(route{"command", command}, handler, chain...)
 }
 
 type route struct{ kind, key string }
@@ -31,11 +34,11 @@ func (b *Bot) OnCallback(payload string, handler HandlerFunc) error {
 	return b.register(route{"callback", payload}, handler)
 }
 
-func (b *Bot) register(r route, handler HandlerFunc) error {
+func (b *Bot) register(r route, handler HandlerFunc, local ...MiddlewareFunc) error {
 	if r.key == "" || handler == nil {
 		return errors.New("maxibot: route and handler are required")
 	}
-	handler, err := b.wrapHandler(handler)
+	handler, err := b.wrapHandler(handler, local)
 	if err != nil {
 		return err
 	}
@@ -46,6 +49,9 @@ func (b *Bot) register(r route, handler HandlerFunc) error {
 	}
 	if _, ok := b.handlers[r]; ok {
 		return errors.New("maxibot: " + r.kind + " already registered: " + r.key)
+	}
+	if r.kind == "state" {
+		b.hasStates = true
 	}
 	b.handlers[r] = handler
 	return nil
@@ -84,12 +90,41 @@ func (b *Bot) Dispatch(ctx context.Context, update Update) error {
 	}
 	b.handlersMu.RLock()
 	handler := b.handlers[match]
-	if handler == nil {
-		handler = b.handlers[route{"event", update.UpdateType}]
-	}
+	fallback := b.handlers[route{"event", update.UpdateType}]
+	states := b.hasStates
 	b.handlersMu.RUnlock()
+	if states {
+		if key, err := c.stateKey(); err == nil {
+			unlock, err := b.dialogs.acquire(ctx, key)
+			if err != nil {
+				return err
+			}
+			defer unlock()
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			if handler == nil && update.UpdateType == MessageCreated && match.kind != "command" {
+				state, err := c.State()
+				if err != nil {
+					return err
+				}
+				b.handlersMu.RLock()
+				handler = b.handlers[route{"state", state.Name}]
+				b.handlersMu.RUnlock()
+			}
+		}
+	}
+	if handler == nil {
+		handler = fallback
+	}
 	if handler == nil {
 		return nil
 	}
 	return handler(c)
+}
+
+// OnState handles non-command messages at a conversation step.
+// Slash commands bypass state handlers so /cancel is always reachable.
+func (b *Bot) OnState(name string, handler HandlerFunc) error {
+	return b.register(route{"state", name}, handler)
 }

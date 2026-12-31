@@ -14,6 +14,10 @@ const defaultURL = "https://platform-api2.max.ru"
 
 // Bot represents a MAX bot instance.
 type Bot struct {
+	store      StateStore
+	storeOnce  sync.Once
+	dialogs    dialogLocks
+	hasStates  bool
 	handlersMu sync.RWMutex
 	handlers   map[route]HandlerFunc
 	middleware []MiddlewareFunc
@@ -54,6 +58,7 @@ func NewBot(pref Settings) (*Bot, error) {
 		return nil, errors.New("maxibot: URL must use HTTPS or local HTTP")
 	}
 	bot := &Bot{
+		store:  pref.Store,
 		token:  pref.Token,
 		client: client,
 		url:    pref.URL,
