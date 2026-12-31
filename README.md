@@ -15,6 +15,7 @@ The public API may change before the first stable release.
 - Structured API errors
 - Bot information retrieval (GetMe)
 - Sending messages to users and chats (`SendMessage`)
+- Receiving a batch of events (`GetUpdates`)
 
 ## Installation
 
@@ -42,6 +43,10 @@ go run ./examples/getme
 ```
 
 To send a real message to a chat, set `MAX_CHAT_ID` and `MAX_BOT_TOKEN`, then run `go run ./examples/sendmessage`.
+
+With webhooks disabled, run `go run ./examples/getupdates` to wait for one batch of new messages. The example prints message text to the terminal.
+
+For subsequent requests, pass `page.Marker` as `GetUpdatesOptions.Marker` after processing the batch. The default HTTP client times out after one minute. For longer polls, configure `Settings.Client` with a timeout greater than the requested wait.
 
 ## TLS certificates
 
