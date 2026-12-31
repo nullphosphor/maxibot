@@ -61,6 +61,8 @@ Timeouts, HTTP 429 and 5xx responses trigger up to three retries after 1, 2 and 
 
 Run `go run ./examples/ping` with webhooks disabled and `MAX_BOT_TOKEN` set. The bot sends a real `pong` message when a user sends `/ping`.
 
+Register a command with `bot.Handle("/ping", handler)` and check the returned error. Call `bot.Dispatch(ctx, update)` for each event. Commands match the first word of new user messages, so `/ping hello` reaches the same handler as `/ping`. The handler receives the full text.
+
 Inside the polling loop, call `c := bot.NewContext(ctx, update)`. Use `c.Text()` to read text and `c.Send("pong")` to post to the same chat. For a direct message without a chat ID, `Send` uses the sender ID. Events without a destination return an error.
 
 ## TLS certificates

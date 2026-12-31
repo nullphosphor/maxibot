@@ -15,24 +15,18 @@ func main() {
 		log.Fatal(err)
 	}
 
+	if err := bot.Handle("/ping", func(c maxi.Context) error { return c.Send("pong") }); err != nil {
+		log.Fatal(err)
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	for update, err := range bot.Updates(ctx) {
 		if err != nil {
 			log.Fatal(err)
 		}
-		if err := ping(bot.NewContext(ctx, update)); err != nil {
+		if err := bot.Dispatch(ctx, update); err != nil {
 			log.Print(err)
 		}
 	}
-}
-
-func ping(c maxi.Context) error {
-	if c.Update().UpdateType != "message_created" || c.Text() != "/ping" {
-		return nil
-	}
-	if sender := c.Sender(); sender == nil || sender.IsBot {
-		return nil
-	}
-	return c.Send("pong")
 }

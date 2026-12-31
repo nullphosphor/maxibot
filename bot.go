@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -13,9 +14,11 @@ const defaultURL = "https://platform-api2.max.ru"
 
 // Bot represents a MAX bot instance.
 type Bot struct {
-	token  string
-	client *http.Client
-	url    string
+	handlersMu sync.RWMutex
+	handlers   map[string]HandlerFunc
+	token      string
+	client     *http.Client
+	url        string
 }
 
 // NewBot creates a new Bot with the provided settings.
