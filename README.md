@@ -93,6 +93,12 @@ The default per-bot memory store has no expiry. Use NewMemoryStore with a positi
 
 Run Redis integration tests with `MAXIBOT_TEST_REDIS=127.0.0.1:6379 go test -race ./...` against an isolated Redis instance.
 
+## Chats and members
+
+Run `go run ./examples/chat` to try /chat in a group. Use ChatID for local routing, Chat for fresh metadata, and SenderMember to check the actor before privileged operations. The bot also needs the corresponding MAX permissions. ChatPatch preserves omitted fields. GetMembers accepts either specific UserIDs or a Count (1–100) and optional Marker. A nil response marker ends pagination.
+
+For an opt-in read-only smoke test, set MAX_BOT_TOKEN and MAX_CHAT_ID for a test group and run `go test -tags=integration -run TestLiveChat -count=1 .`. See [the chat guide](README.ru.md#чаты-и-участники) for examples.
+
 ## TLS certificates
 
 The MAX API uses certificates issued by the Russian

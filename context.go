@@ -74,11 +74,10 @@ func (c Context) Args() []string {
 func (c Context) SendBody(body NewMessageBody) (*Message, error) {
 	msg := c.Message()
 	var opts SendMessageOptions
+	id, err := c.ChatID()
 	switch {
-	case msg != nil && msg.Recipient.ChatID != nil:
-		opts.ChatID = msg.Recipient.ChatID
-	case c.update.ChatID != nil:
-		opts.ChatID = c.update.ChatID
+	case err == nil:
+		opts.ChatID = &id
 	case msg != nil && msg.Recipient.ChatType == ChatTypeDialog && c.Sender() != nil && c.Sender().UserID != 0:
 		opts.UserID = &c.Sender().UserID
 	default:

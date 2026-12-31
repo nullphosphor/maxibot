@@ -29,19 +29,11 @@ func (c Context) stateKey() (StateKey, error) {
 	if user == nil || user.UserID == 0 {
 		return StateKey{}, ErrNoConversation
 	}
-	key := StateKey{UserID: user.UserID}
-	msg := c.Message()
-	switch {
-	case msg != nil && msg.Recipient.ChatID != nil:
-		key.ChatID = *msg.Recipient.ChatID
-	case c.update.ChatID != nil:
-		key.ChatID = *c.update.ChatID
-	case msg != nil && msg.Recipient.ChatType == ChatTypeDialog:
-		return key, nil
-	default:
+	id, err := c.ChatID()
+	if err != nil && (c.Message() == nil || c.Message().Recipient.ChatType != ChatTypeDialog) {
 		return StateKey{}, ErrNoConversation
 	}
-	return key, nil
+	return StateKey{UserID: user.UserID, ChatID: id}, nil
 }
 
 // State returns the current conversation snapshot.
