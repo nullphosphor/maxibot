@@ -16,6 +16,7 @@ The public API may change before the first stable release.
 - Bot information retrieval (GetMe)
 - Sending messages to users and chats (`SendMessage`)
 - Receiving a batch of events (`GetUpdates`)
+- Continuous long polling (`Updates`)
 
 ## Installation
 
@@ -47,6 +48,14 @@ To send a real message to a chat, set `MAX_CHAT_ID` and `MAX_BOT_TOKEN`, then ru
 With webhooks disabled, run `go run ./examples/getupdates` to wait for one batch of new messages. The example prints message text to the terminal.
 
 For subsequent requests, pass `page.Marker` as `GetUpdatesOptions.Marker` after processing the batch. The default HTTP client times out after one minute. For longer polls, configure `Settings.Client` with a timeout greater than the requested wait.
+
+## Long polling
+
+With webhooks disabled and `MAX_BOT_TOKEN` set, run `go run ./examples/polling`. Press Ctrl+C to stop.
+
+Use `for update, err := range bot.Updates(ctx)` and check `err` before handling each event. The next batch is requested after the loop processes the current one. Breaking the loop or canceling the context stops polling without an error. Each new loop starts without a saved marker.
+
+Timeouts, HTTP 429 and 5xx responses trigger up to three retries after 1, 2 and 4 seconds. Other errors end the loop after yielding the error once.
 
 ## TLS certificates
 
