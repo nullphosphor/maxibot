@@ -34,6 +34,20 @@ Requires Go 1.25 or newer. The core package uses only the standard library at ru
 go get github.com/nullphosphor/maxibot
 ```
 
+## Offline handler tests
+
+Use [maxibottest](maxibottest/) from a Go test. The [complete example](maxibottest/example_test.go) registers handlers on a fresh offline bot. To reuse existing routes, pass a bot as the second argument.
+
+~~~go
+test := maxibottest.New(t, bot)
+test.Send("/start")
+test.ExpectText("Привет!")
+test.Click("Профиль")
+test.ExpectText("Ваш профиль")
+~~~
+
+The simulated private chat supports callback and message buttons, notifications, replies, edits and deletions. Messages and edits are consumed in order. Each test bot uses its own in-memory transport and state store. Existing handler closures may share state or access external services. Use c.Bot() inside handlers and inject fakes for other clients. See the [showcase tests](examples/showcase/offline_test.go).
+
 ## Getting started
 
 Obtain a bot token from the MAX developer platform.
