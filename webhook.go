@@ -27,7 +27,8 @@ func (b *Bot) Webhook(secret string) (http.Handler, error) {
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			return
 		}
-		if subtle.ConstantTimeCompare([]byte(secret), []byte(r.Header.Get("X-Max-Bot-Api-Secret"))) != 1 {
+		values := r.Header.Values("X-Max-Bot-Api-Secret")
+		if len(values) != 1 || subtle.ConstantTimeCompare([]byte(secret), []byte(values[0])) != 1 {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}

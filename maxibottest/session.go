@@ -1,23 +1,27 @@
-// Package maxibottest exercises synchronous maxibot handlers in a private
+// Package maxibottest exercises synchronous maxibot handlers in a simulated
 // conversation using an in-memory MAX transport. It never starts polling.
 package maxibottest
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
 	maxi "github.com/nullphosphor/maxibot"
 )
 
-// Session simulates a single user in a private chat. Drive it from the test
+// Session simulates one chat. Drive it from the test
 // goroutine. Handlers must finish their work before returning.
 type Session struct {
-	t    testing.TB
-	bot  *maxi.Bot
-	wire *transport
+	t       testing.TB
+	bot     *maxi.Bot
+	wire    *transport
+	webhook http.Handler
+	secret  string
 }
 
 // New creates an offline bot or snapshots the routes of one existing bot.
@@ -26,7 +30,7 @@ type Session struct {
 // sandboxed. Register on s.Bot() directly for fully independent fixtures.
 func New(t testing.TB, source ...*maxi.Bot) *Session {
 	t.Helper()
-	w := &transport{messages: make(map[string]maxi.Message), callbacks: make(map[string]string)}
+	w := &transport{user: maxi.User{UserID: 1, FirstName: "Tester"}, chat: maxi.Chat{ChatID: 100, Type: maxi.ChatTypeDialog}, messages: make(map[string]maxi.Message), callbacks: make(map[string]string)}
 	cfg := maxi.Settings{Token: "offline", URL: "https://max.invalid", Client: &http.Client{Transport: w}}
 	var b *maxi.Bot
 	var err error
@@ -57,11 +61,19 @@ func (s *Session) dispatch(u maxi.Update) {
 	s.t.Helper()
 	// Exercise the same JSON decoder and Raw field as polling and webhooks.
 	raw, err := json.Marshal(u)
-	if err == nil {
-		err = json.Unmarshal(raw, &u)
-	}
-	if err == nil {
-		err = s.bot.Dispatch(s.t.Context(), u)
+	if err == nil && s.webhook != nil {
+		r := httptest.NewRequestWithContext(s.t.Context(), http.MethodPost, "/", bytes.NewReader(raw))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set("X-Max-Bot-Api-Secret", s.secret)
+		out := httptest.NewRecorder()
+		s.webhook.ServeHTTP(out, r)
+		if out.Code/100 != 2 {
+			err = fmt.Errorf("webhook status %d", out.Code)
+		}
+	} else if err == nil {
+		if err = json.Unmarshal(raw, &u); err == nil {
+			err = s.bot.Dispatch(s.t.Context(), u)
+		}
 	}
 	s.wire.mu.Lock()
 	failure := s.wire.failure
@@ -144,18 +156,46 @@ func (s *Session) ExpectNotification(want string) {
 	}
 }
 
-func actor() maxi.User { return maxi.User{UserID: 1, FirstName: "Tester"} }
-func recipient() maxi.Recipient {
-	id := int64(100)
-	return maxi.Recipient{ChatID: &id, ChatType: maxi.ChatTypeDialog}
+// NewGroup creates a session with group metadata for Chat calls.
+func NewGroup(t testing.TB, chat maxi.Chat, source ...*maxi.Bot) *Session {
+	t.Helper()
+	s := New(t, source...)
+	chat.Type = maxi.ChatTypeChat
+	s.wire.chat = chat
+	return s
+}
+
+// AsUser selects the sender of subsequent group messages and clicks.
+func (s *Session) AsUser(user maxi.User) {
+	s.t.Helper()
+	if s.wire.chat.Type != maxi.ChatTypeChat {
+		s.t.Fatal("maxibottest: AsUser requires a group")
+	}
+	s.wire.user = user
+}
+
+// ViaWebhook routes subsequent events through the authenticated HTTP handler.
+func (s *Session) ViaWebhook(secret string) {
+	s.t.Helper()
+	h, err := s.bot.Webhook(secret)
+	if err != nil {
+		s.t.Fatal(err)
+	}
+	s.webhook = h
+	s.secret = secret
+}
+
+func (w *transport) recipient() maxi.Recipient {
+	id := w.chat.ChatID
+	return maxi.Recipient{ChatID: &id, ChatType: w.chat.Type}
 }
 
 func (w *transport) incoming(text string, attachments []maxi.Attachment) maxi.Update {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	now := time.Now().UnixMilli()
-	user := actor()
-	msg := maxi.Message{Sender: &user, Recipient: recipient(), Timestamp: now, Body: &maxi.MessageBody{MID: w.nextID(), Text: &text, Attachments: attachments}}
+	user := w.user
+	msg := maxi.Message{Sender: &user, Recipient: w.recipient(), Timestamp: now, Body: &maxi.MessageBody{MID: w.nextID(), Text: &text, Attachments: attachments}}
 	w.messages[msg.Body.MID] = msg
 	return maxi.Update{UpdateType: maxi.MessageCreated, Timestamp: now, Message: &msg}
 }
@@ -199,7 +239,7 @@ func (w *transport) click(label string) (maxi.Update, error) {
 		id := w.nextID()
 		w.callbacks[id] = msg.Body.MID
 		now := time.Now().UnixMilli()
-		return maxi.Update{UpdateType: maxi.MessageCallback, Message: &msg, Timestamp: now, Callback: &maxi.Callback{CallbackID: id, Payload: found.Payload, User: actor(), Timestamp: now}}, nil
+		return maxi.Update{UpdateType: maxi.MessageCallback, Message: &msg, Timestamp: now, Callback: &maxi.Callback{CallbackID: id, Payload: found.Payload, User: w.user, Timestamp: now}}, nil
 	default:
 		return maxi.Update{}, fmt.Errorf("button %q requires a MAX client (%s)", label, found.Type)
 	}

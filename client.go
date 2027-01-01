@@ -74,7 +74,12 @@ func (b *Bot) requestOnce(ctx context.Context, method, endpoint string, query ur
 		req.Header.Set("Idempotency-Key", key)
 	}
 
-	resp, err := b.client.Do(req)
+	if err := b.requestLimit.Load().wait(ctx); err != nil {
+		return err
+	}
+	client := *b.client
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	resp, err := client.Do(req)
 	if err != nil {
 		return &TransportError{Method: method, cause: err}
 	}

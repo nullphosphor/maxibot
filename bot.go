@@ -16,6 +16,7 @@ const defaultURL = "https://platform-api2.max.ru"
 // Bot represents a MAX bot instance.
 type Bot struct {
 	retry            atomic.Pointer[RetryPolicy]
+	requestLimit     atomic.Pointer[requestGate]
 	pre              []MiddlewareFunc
 	hooks            atomic.Pointer[dispatchHooks]
 	store            StateStore

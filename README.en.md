@@ -69,6 +69,8 @@ go test -v ./examples/showcase -run '^TestOffline'
 
 The tests exercise callbacks, form validation, edits and deletion. See the [complete offline test](maxibottest/example_test.go).
 
+See the [group webhook test](examples/chat/main_test.go). Use Bot.SetRequestLimit for API pacing and register Deduplicate via Bot.Pre for a bounded, in-memory replay window.
+
 ## Choose an example
 
 | Task | Source | Try |
