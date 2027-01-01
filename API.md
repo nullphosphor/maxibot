@@ -1,6 +1,8 @@
-# MAX Bot API · maxibot v0.7.0
+# MAX Bot API · maxibot
 
-This index maps the 38 HTTP operations listed in the MAX reference at release time to Go methods. It records implementation coverage. Live verification requires a MAX bot.
+[Quick start](README.en.md) · [Примеры](examples/) · [Go reference](https://pkg.go.dev/github.com/nullphosphor/maxibot)
+
+This index maps 38 documented HTTP operations to Go methods. Live verification requires a MAX bot.
 
 | MAX reference | Bot method |
 | --- | --- |
