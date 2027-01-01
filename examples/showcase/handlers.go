@@ -12,6 +12,7 @@ import (
 func register(bot *maxi.Bot, app string) error {
 	private := bot.Group(maxi.Only(maxi.Private))
 	actions := map[string]maxi.HandlerFunc{
+		"messages": messages, "format": format, "location": location, "app": miniApp(app),
 		"buttons": buttons(app), "profile": profile, "media": media, "dialog": dialog, "reminder": reminder, "start": menu,
 	}
 	for name, action := range actions {
@@ -39,6 +40,7 @@ func register(bot *maxi.Bot, app string) error {
 		private.OnState("confirm", confirm),
 		private.OnCallback("ping", func(c maxi.Context) error { return c.Answer("Понг!") }),
 		private.OnCallbackPrefix("media:", media),
+		private.OnCallbackPrefix("card:", onCard),
 		private.On(maxi.MessageCreated, func(c maxi.Context) error {
 			// Old message buttons can send a literal backslash before the slash.
 			if name, ok := strings.CutPrefix(c.Text(), `\/`); ok && actions[name] != nil {
@@ -112,6 +114,20 @@ func admin(c maxi.Context) error {
 	if err != nil {
 		return err
 	}
+	if strings.Join(c.Args(), " ") == "list" {
+		if !member.IsOwner && !member.IsAdmin {
+			return c.Send("Проверка доступна администраторам группы.")
+		}
+		id, err := c.ChatID()
+		if err != nil {
+			return err
+		}
+		admins, err := c.Bot().GetAdmins(c.Context(), id)
+		if err != nil {
+			return err
+		}
+		return c.Send(fmt.Sprintf("Администраторов в ответе MAX — %d.", len(admins)))
+	}
 	if strings.Join(c.Args(), " ") == "pin" {
 		if !member.IsOwner {
 			return c.Send("Закрепление в этом примере доступно только владельцу группы.")
@@ -131,5 +147,5 @@ func admin(c maxi.Context) error {
 	} else if member.IsAdmin {
 		role = "администратор"
 	}
-	return c.Send(fmt.Sprintf("Участников — %d. Ваша роль — %s. Владелец может закрепить команду через /admin pin.", chat.ParticipantsCount, role))
+	return c.Send(fmt.Sprintf("Участников — %d. Ваша роль — %s. Для подсчёта администраторов отправьте /admin list. Владелец может закрепить команду через /admin pin.", chat.ParticipantsCount, role))
 }

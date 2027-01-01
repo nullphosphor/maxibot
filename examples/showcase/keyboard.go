@@ -14,7 +14,9 @@ func menu(c maxi.Context) error {
 	return c.SendKeyboard("Выберите тест. /dialog запускает диалог, /reminder планирует сообщение через 5 минут. Для проверки группы отправьте /admin в группе.",
 		maxi.Row(maxi.CallbackButton("Кнопки", "menu:buttons"), maxi.CallbackButton("Профиль", "menu:profile")),
 		maxi.Row(maxi.CallbackButton("Медиа", "menu:media"), maxi.CallbackButton("Диалог", "menu:dialog")),
-		maxi.Row(maxi.CallbackButton("Напомнить через 5 мин", "menu:reminder"), maxi.CallbackButton("Проверить связь", "ping")))
+		maxi.Row(maxi.CallbackButton("Напомнить через 5 мин", "menu:reminder"), maxi.CallbackButton("Проверить связь", "ping")),
+		maxi.Row(maxi.CallbackButton("Сообщения", "menu:messages"), maxi.CallbackButton("HTML и Markdown", "menu:format")),
+		maxi.Row(maxi.CallbackButton("Точка на карте", "menu:location"), maxi.CallbackButton("Mini App", "menu:app")))
 }
 
 func buttons(app string) maxi.HandlerFunc {
