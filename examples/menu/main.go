@@ -11,7 +11,7 @@ import (
 )
 
 func main() {
-	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	bot, err := maxi.NewFromEnv()
 	check(err)
 	check(bot.Use(logErrors))
 	check(bot.On(maxi.BotStarted, menu))

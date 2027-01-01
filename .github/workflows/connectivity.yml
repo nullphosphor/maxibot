@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/connectivity.yml'
       - 'tls.go'
+      - 'quickstart.go'
+      - 'russian_trusted_root_ca.pem'
       - 'examples/diagnose/**'
 permissions:
   contents: read
@@ -30,3 +32,4 @@ jobs:
           curl -q -fsSL --proto '=https' --max-time 20 https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt -o "$root"
           MAXIBOT_TEST_CA="$root" go test -count=1 -run '^TestMAXClientOfficialRoot$' .
           MAX_CA_FILE="$root" go run ./examples/diagnose
+          MAX_USE_BUNDLED_CA=1 go run ./examples/diagnose

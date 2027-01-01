@@ -28,7 +28,7 @@ The public API may change before the first stable release.
 - Streaming multipart uploads for images, files, audio and video
 
 ## Installation
-nRequires Go 1.25 or newer. The core package uses only the standard library at runtime. The optional redisstore package imports go-redis.
+Requires Go 1.25 or newer. The core package uses only the standard library at runtime. The optional redisstore package imports go-redis.
 
 ```bash
 go get github.com/nullphosphor/maxibot
@@ -38,7 +38,32 @@ go get github.com/nullphosphor/maxibot
 
 Obtain a bot token from the MAX developer platform.
 
-Set the `MAX_BOT_TOKEN` environment variable.
+Set the `MAX_BOT_TOKEN` environment variable and disable webhooks for this bot. Save this [example](examples/quickstart/main.go) as main.go and run `go run .`. Send /ping to get pong.
+
+~~~go
+package main
+
+import (
+	"context"
+	maxi "github.com/nullphosphor/maxibot"
+	"log"
+	"os"
+	"os/signal"
+)
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	if err := maxi.Run(ctx, maxi.Commands{
+		"/start": func(c maxi.Context) error { return c.Send("Привет! Отправьте /ping.") },
+		"/ping":  func(c maxi.Context) error { return c.Send("pong") },
+	}); err != nil {
+		log.Fatal(err)
+	}
+}
+~~~
+
+Run reads environment variables and stops on cancellation, a terminal polling error or the first handler failure. NewFromEnv gives you a Bot for middleware, events and callbacks. NewBot accepts explicit settings. See the [v0.8.0 review](RELEASE.ru.md) for migration and benchmark notes.
 
 Clone the repository:
 
@@ -129,29 +154,23 @@ For v0.6.0 use keyed Attachment and MessageBody literals because new fields were
 
 ## TLS certificates
 
-The MAX API uses certificates issued by the Russian
-Trusted Certificate Authority.
-
-If you encounter an `x509: certificate signed by unknown
-authority` error on Linux, download the official root
-certificate:
-
-```bash
-mkdir -p ~/.config/maxibot/certs
-
-curl -fL \
-  https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt \
-  -o ~/.config/maxibot/certs/root.crt
-```
-
-Use the dedicated client to verify the certificate fingerprint and contact MAX without a token.
+The default client uses system trust. For an unknown issuer, check the certificate chain. To explicitly trust the bundled [Russian Trusted Root CA](https://www.gosuslugi.ru/crt) for the MAX client, run these commands in the same shell as your bot.
 
 ~~~bash
+unset MAX_CA_FILE
+export MAX_USE_BUNDLED_CA=1
+go run ./examples/diagnose
+~~~
+
+Alternatively, use a local copy of the official certificate.
+
+~~~bash
+unset MAX_USE_BUNDLED_CA
 export MAX_CA_FILE="$HOME/.config/maxibot/certs/root.crt"
 go run ./examples/diagnose
 ~~~
 
-HTTP 401 is expected for this unauthenticated probe. In your application, pass the PEM bytes to `maxi.NewMAXHTTPClient` and set `Settings.Client` to the result. Only the diagnostic example and live tests read MAX_CA_FILE. The library does not change system trust. A TLS-terminating proxy may need its own trust configuration.
+HTTP 401 is expected for this unauthenticated probe. In your application, pass the PEM bytes to `maxi.NewMAXHTTPClient` and set `Settings.Client` to the result. Run, NewFromEnv, HTTPClientFromEnv, the examples and live tests support both options. Set only one. NewBot ignores environment variables. The library does not change system trust. A TLS-terminating proxy may need its own trust configuration.
 
 A 503 response matches `maxi.ErrServiceUnavailable`. A recognized gateway failure before upstream headers also matches `maxi.ErrUpstreamConnection`. For polling, Retry-After is a minimum delay. A delay above one minute returns the error immediately so the application can decide when to resume.
 

@@ -14,18 +14,11 @@ import (
 
 func liveSettings(t *testing.T) maxi.Settings {
 	t.Helper()
-	settings := maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")}
-	if path := os.Getenv("MAX_CA_FILE"); path != "" {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		settings.Client, err = maxi.NewMAXHTTPClient(data)
-		if err != nil {
-			t.Fatal(err)
-		}
+	client, err := maxi.HTTPClientFromEnv()
+	if err != nil {
+		t.Fatal(err)
 	}
-	return settings
+	return maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN"), Client: client}
 }
 
 // TestLiveChat reads only the configured chat and the bot’s own membership.

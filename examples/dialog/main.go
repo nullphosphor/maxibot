@@ -13,9 +13,12 @@ import (
 )
 
 func main() {
+	client, err := maxi.HTTPClientFromEnv()
+	check(err)
 	bot, err := maxi.NewBot(maxi.Settings{
-		Token: os.Getenv("MAX_BOT_TOKEN"),
-		Store: maxi.NewMemoryStore(15 * time.Minute),
+		Client: client,
+		Token:  os.Getenv("MAX_BOT_TOKEN"),
+		Store:  maxi.NewMemoryStore(15 * time.Minute),
 	})
 	check(err)
 	register(bot)
