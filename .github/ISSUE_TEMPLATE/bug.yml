@@ -1,0 +1,37 @@
+name: Bug report
+description: Report unexpected behavior with a small reproduction.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English and Russian are welcome. Remove tokens, signed URLs, secrets and personal data.
+        For security issues, follow the [security policy](https://github.com/nullphosphor/maxibot/security/policy).
+  - type: input
+    id: versions
+    attributes:
+      label: maxibot and Go versions
+      description: Run `go list -m github.com/nullphosphor/maxibot` and `go version` in your project.
+    validations:
+      required: true
+  - type: dropdown
+    id: delivery
+    attributes:
+      label: How do you receive events?
+      options:
+        - Long polling
+        - Webhook
+        - Offline tests
+        - Other or unknown
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include the smallest example you can share. Use dummy data.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect and what happened instead?
+    validations:
+      required: true

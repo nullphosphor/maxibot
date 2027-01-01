@@ -1,10 +1,4 @@
-![maxibot](docs/wordmark.svg)
-
-[![Go CI](https://github.com/nullphosphor/maxibot/actions/workflows/go.yml/badge.svg?branch=main)](https://github.com/nullphosphor/maxibot/actions/workflows/go.yml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/nullphosphor/maxibot.svg)](https://pkg.go.dev/github.com/nullphosphor/maxibot)
-[![Go 1.25+](https://img.shields.io/badge/Go-1.25%2B-007d9c)](go.mod)
-[![Release](https://img.shields.io/github/v/release/nullphosphor/maxibot?color=5755cf)](https://github.com/nullphosphor/maxibot/releases)
-[![MIT](https://img.shields.io/badge/license-MIT-13866f)](LICENSE)
+# maxibot · Getting started
 
 [Home](README.md) · [Русский](QUICKSTART.ru.md) · [Developer guide](docs/guide.md) · [Examples](examples/) · [API index](API.md) · [Changelog](CHANGELOG.md)
 
