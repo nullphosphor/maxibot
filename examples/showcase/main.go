@@ -4,11 +4,18 @@ package main
 import (
 	"bufio"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"log"
+	"net"
 	"os"
 	"os/signal"
 	"strings"
+	"syscall"
 	"time"
 
 	maxi "github.com/nullphosphor/maxibot"
@@ -19,7 +26,18 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	bot, err := maxi.NewBot(maxi.Settings{Token: token, Store: maxi.NewMemoryStore(10 * time.Minute)})
+	settings := maxi.Settings{Token: token, Store: maxi.NewMemoryStore(10 * time.Minute)}
+	if path := os.Getenv("MAX_CA_FILE"); path != "" {
+		pem, err := os.ReadFile(path)
+		if err != nil {
+			log.Fatal("Не удалось прочитать сертификат MAX_CA_FILE")
+		}
+		settings.Client, err = maxi.NewMAXHTTPClient(pem)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+	bot, err := maxi.NewBot(settings)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -28,7 +46,7 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	log.Print("Showcase запущен. Отправьте /start в личный чат.")
+	log.Print("Начинаю опрос MAX (GET /updates). Отправьте /start в личный чат.")
 	for u, err := range bot.Updates(ctx) {
 		if err != nil {
 			report("Опрос остановлен", err)
@@ -47,12 +65,57 @@ func main() {
 
 // Avoid printing tokens, message bodies or signed upload URLs.
 func report(stage string, err error) {
+	log.Printf("%s — %s", stage, diagnosis(err))
+}
+
+func diagnosis(err error) string {
 	var api *maxi.Error
-	if errors.As(err, &api) {
-		log.Printf("%s, HTTP %d, код %s", stage, api.StatusCode, api.Code)
-		return
+	var unknown x509.UnknownAuthorityError
+	var invalid x509.CertificateInvalidError
+	var hostname x509.HostnameError
+	var tlsErr *tls.CertificateVerificationError
+	var dns *net.DNSError
+	var network net.Error
+	var syntax *json.SyntaxError
+	var mismatch *json.UnmarshalTypeError
+	switch {
+	case errors.As(err, &api):
+		detail := fmt.Sprintf("HTTP %d", api.StatusCode)
+		if api.Code != "" {
+			detail += fmt.Sprintf(", код %q", api.Code)
+		}
+		return detail
+	case errors.As(err, &unknown):
+		return "TLS — неизвестный центр сертификации. Проверьте цепочку сертификатов и MAX_CA_FILE"
+	case errors.As(err, &hostname):
+		return "TLS — имя сервера не совпадает с сертификатом"
+	case errors.As(err, &invalid) && invalid.Reason == x509.Expired:
+		return "TLS — сертификат вне срока действия. Проверьте системные часы"
+	case errors.As(err, &tlsErr):
+		return "TLS — сертификат сервера не прошёл проверку"
+	case errors.As(err, &dns):
+		return "DNS — не удалось определить адрес сервера"
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return "Сервер отклонил соединение"
+	case errors.Is(err, syscall.ECONNRESET):
+		return "Соединение сброшено"
+	case errors.As(err, &network) && network.Timeout():
+		return "Истекло время ожидания ответа"
+	case errors.As(err, &mismatch):
+		return fmt.Sprintf("JSON — поле %q несовместимо с типом %v", mismatch.Field, mismatch.Type)
+	case errors.As(err, &syntax):
+		return fmt.Sprintf("Некорректный JSON в ответе, позиция %d", syntax.Offset)
+	case errors.Is(err, io.ErrUnexpectedEOF):
+		return "Ответ оборвался до завершения чтения"
+	case errors.Is(err, io.EOF):
+		return "Соединение закрыто без ответа (EOF)"
+	case errors.Is(err, maxi.ErrMissingUpdates):
+		return "В ответе GET /updates отсутствует массив updates"
 	}
-	log.Printf("%s (%T)", stage, err)
+	for errors.Unwrap(err) != nil {
+		err = errors.Unwrap(err)
+	}
+	return fmt.Sprintf("Причина %T. Проверьте сеть через go run ./examples/diagnose", err)
 }
 
 // Read only the two supported keys. Environment variables take precedence.

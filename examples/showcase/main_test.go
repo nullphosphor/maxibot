@@ -1,9 +1,13 @@
 package main
 
 import (
+	"crypto/x509"
 	"encoding/json"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -114,4 +118,23 @@ func TestConfig(t *testing.T) {
 	token, _, err = config(path)
 	require.NoError(t, err)
 	require.Equal(t, "env", token)
+}
+
+func TestDiagnosis(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want string
+	}{
+		{x509.UnknownAuthorityError{}, "MAX_CA_FILE"},
+		{&net.DNSError{Err: "private"}, "DNS"},
+		{&json.SyntaxError{Offset: 19}, "19"},
+		{&maxi.Error{StatusCode: 503, Message: "private"}, "HTTP 503"},
+		{maxi.ErrMissingUpdates, "массив updates"},
+		{io.ErrUnexpectedEOF, "оборвался"},
+	} {
+		err := fmt.Errorf("execute GetUpdates: %w", &url.Error{Op: "Get", URL: "https://example.org/?token=private", Err: tc.err})
+		got := diagnosis(err)
+		require.Contains(t, got, tc.want)
+		require.NotContains(t, got, "private")
+	}
 }
