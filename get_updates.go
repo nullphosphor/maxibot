@@ -63,6 +63,9 @@ func (u *Update) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// ErrMissingUpdates indicates a missing or null updates array in a successful response.
+var ErrMissingUpdates = errors.New("maxibot: GetUpdates response missing updates")
+
 // GetUpdates fetches one batch of events. Disable webhooks before polling.
 // For long polls, set the HTTP client timeout above the requested wait time.
 func (b *Bot) GetUpdates(ctx context.Context, opts GetUpdatesOptions) (*UpdateList, error) {
@@ -90,7 +93,7 @@ func (b *Bot) GetUpdates(ctx context.Context, opts GetUpdatesOptions) (*UpdateLi
 		return nil, fmt.Errorf("maxibot: execute GetUpdates: %w", err)
 	}
 	if page.Updates == nil {
-		return nil, errors.New("maxibot: GetUpdates response missing updates")
+		return nil, ErrMissingUpdates
 	}
 	return &page, nil
 }
