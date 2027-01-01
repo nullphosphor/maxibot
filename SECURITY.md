@@ -1,18 +1,16 @@
-# Безопасность
+# Security
 
-## Сообщить о проблеме
+[Русский](SECURITY.ru.md)
 
-Проверьте раздел [Security](https://github.com/nullphosphor/maxibot/security). Если доступна кнопка Report a vulnerability, воспользуйтесь ей. Если приватная отправка недоступна, создайте [Issue](https://github.com/nullphosphor/maxibot/issues/new) с просьбой предоставить закрытый канал связи. В публичном сообщении достаточно заголовка «Запрос закрытого канала связи».
+## Report a vulnerability
 
-Не публикуйте детали уязвимости, рабочие токены, секреты Webhook, строки подключения Redis, подписанные URL или данные пользователей. В закрытом сообщении укажите версии Go и maxibot, затронутый компонент и возможные последствия.
+Open the [Security tab](https://github.com/nullphosphor/maxibot/security) and select **Report a vulnerability** if available. Otherwise, [open an issue](https://github.com/nullphosphor/maxibot/issues/new) asking for a private contact channel. Keep the public request free of technical details.
 
-## Запуск бота
+In private, include your Go and maxibot versions, the affected component, the impact and steps to reproduce with dummy data. Never post credentials, webhook secrets, Redis URLs, signed links or personal data in issues or pull requests.
 
-- Передавайте MAX_BOT_TOKEN через окружение или менеджер секретов. Если токен попал в открытый доступ, замените его на платформе MAX.
-- Не отключайте проверку сертификатов. Для дополнительного доверия к корневому сертификату MAX используйте [настройки клиента](README.ru.md#диагностика-сети-и-tls).
-- Для Webhook используйте HTTPS и отдельный секрет. Проверяйте права пользователя перед действиями с участниками и сообщениями.
-- Проверяйте подпись и возраст данных Mini Apps на сервере. Для одноразовых операций предусмотрите защиту от повторной обработки.
+## Run a bot safely
 
-## English
-
-Use GitHub's private vulnerability reporting on the [Security tab](https://github.com/nullphosphor/maxibot/security) if available. Otherwise open an issue requesting a private contact channel without any details. Do not disclose vulnerability details, credentials, signed URLs or personal information in public issues or pull requests.
+- Store `MAX_BOT_TOKEN` in the environment or a secret manager. Rotate exposed tokens on the MAX platform.
+- Keep certificate verification enabled. See the [TLS guide](docs/guide.md#tls-certificates) for custom trust settings.
+- Use HTTPS and a separate webhook secret. Check permissions before acting on a chat or its members.
+- Verify Mini App signatures and data freshness on the server. Protect one-time actions against replay.

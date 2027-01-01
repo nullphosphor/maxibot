@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/nullphosphor/maxibot?color=5755cf)](https://github.com/nullphosphor/maxibot/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-13866f)](LICENSE)
 
-[English](README.md) · [Руководство](README.ru.md) · [16 примеров](examples/) · [Возможности](STATUS.ru.md) · [Методы API](API.md) · [Что нового](CHANGELOG.md)
+[English](README.md) · [Руководство](README.ru.md) · [16 примеров](examples/README.ru.md) · [Возможности](STATUS.ru.md) · [Методы API](API.md) · [Что нового](CHANGELOG.md)
 
 **maxibot** — библиотека на Go для ботов в мессенджере MAX. Обрабатывайте команды, собирайте меню, ведите диалоги и проверяйте их без подключения к MAX. Основной пакет использует только стандартную библиотеку Go.
 
@@ -77,7 +77,7 @@ cd maxibot
 go test -v ./examples/showcase -run '^TestOffline'
 ```
 
-[Как написать свой тест](maxibottest/) · [Код этих сценариев](examples/showcase/offline_test.go)
+[Как написать свой тест](maxibottest/README.ru.md) · [Код этих сценариев](examples/showcase/offline_test.go)
 
 [Группы и Webhook](examples/chat/main_test.go) · [Лимит запросов и защита от дублей](RELIABILITY.ru.md#лимит-запросов-и-повторная-доставка)
 
@@ -93,7 +93,7 @@ go test -v ./examples/showcase -run '^TestOffline'
 | Обработать несколько диалогов | [workers](examples/workers/main.go) · [Надёжность](RELIABILITY.ru.md) | Проверьте `/ping` из двух чатов |
 | Принимать события по HTTPS | [webhook](examples/webhook/main.go) | Настройте секрет и подписку по [инструкции](README.ru.md#вебхуки) |
 
-**Несколько сценариев в одном боте** — [showcase](examples/showcase/). В корне клонированного репозитория выполните `go run ./examples/showcase` и отправьте `/start`. Только этот пример дополнительно читает токен из локального `.env`.
+**Несколько сценариев в одном боте** — [showcase](examples/showcase/README.ru.md). В корне клонированного репозитория выполните `go run ./examples/showcase` и отправьте `/start`. Только этот пример дополнительно читает токен из локального `.env`.
 
 ## Если бот не отвечает
 
@@ -106,4 +106,4 @@ go test -v ./examples/showcase -run '^TestOffline'
 
 В ветке 1.x сохраняем совместимость публичного Go API. [Релиз v1.0.0 и ограничения](RELEASE.ru.md) · [История версий](CHANGELOG.md)
 
-[Как предложить изменение](CONTRIBUTING.md) · [Безопасность](SECURITY.md) · [MIT License](LICENSE) · [Документация MAX](https://dev.max.ru/docs-api/)
+[Как предложить изменение](CONTRIBUTING.ru.md) · [Безопасность](SECURITY.ru.md) · [MIT License](LICENSE) · [Документация MAX](https://dev.max.ru/docs-api/)

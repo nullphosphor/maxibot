@@ -1,29 +1,27 @@
-# Участие в maxibot
+# Contributing
 
-Начните с [примеров](examples/) или [справочника Bot API](API.md). Обсуждения и pull requests можно писать на русском или английском.
+[Русский](CONTRIBUTING.ru.md)
 
-## Сообщить об ошибке
+We welcome issues and pull requests in English or Russian.
 
-В [Issues](https://github.com/nullphosphor/maxibot/issues) укажите версию maxibot, вывод `go version`, тип доставки событий и минимальные шаги воспроизведения. Опишите ожидаемый и полученный результат. Для проблемы безопасности следуйте [SECURITY.md](SECURITY.md).
+## Report a bug
 
-## Подготовить изменение
+[Open an issue](https://github.com/nullphosphor/maxibot/issues) with your maxibot version, `go version`, delivery method, a small reproduction and the expected and actual results. Remove tokens and user data. For vulnerabilities, follow the [security policy](SECURITY.md).
 
-1. Создайте fork и ветку от main. Для сборки используйте Go 1.25 или новее.
-2. Добавьте тест, который воспроизводит исходную проблему. Для команд, кнопок и форм используйте [maxibottest](maxibottest/). Для HTTP-клиента подойдут httptest или собственный RoundTripper.
-3. Обновите пример и документацию, если изменилось поведение. В примерах импортируйте библиотеку с псевдонимом `maxi`. Дайте новым экспортируемым символам комментарии GoDoc.
-4. Отформатируйте изменённые файлы и запустите проверки из корня репозитория.
+## Submit a change
 
-~~~bash
+1. Fork the repository and branch from `main`. Use Go 1.25 or later.
+2. Cover the behavior with a regression test. Use [maxibottest](maxibottest/) for handlers and `httptest` or a custom `RoundTripper` for HTTP.
+3. Document exported symbols and update affected [examples](examples/). Import maxibot as `maxi`.
+4. Format your changes and run these checks from the repository root.
+
+~~~sh
 go mod verify
 gofmt -l .
 go vet ./...
 go test -race ./...
 ~~~
 
-Для обычных тестов токен не нужен. Проверки Redis запускаются с MAXIBOT_TEST_REDIS на отдельном тестовом экземпляре. Для интеграционных проверок с настоящим MAX см. [руководство](README.ru.md#как-проверить-подключение). Не используйте данные реальных пользователей в тестовых примерах.
+The default tests run without a token. Set `MAXIBOT_TEST_REDIS` to a dedicated test instance for Redis checks. See the [guide](docs/guide.md#testing) for additional tests.
 
-В PR опишите проблему, способ проверки и влияние на существующий код. Вклад в проект распространяется на условиях [MIT](LICENSE).
-
-## English
-
-Branch from main and open a focused pull request. Include a regression test, describe compatibility implications and run the checks above. Use the `maxi` import alias in examples. Never submit tokens or real user data. See [security reporting](SECURITY.md) for sensitive issues.
+Describe the problem, how you tested the fix and any compatibility impact in your pull request. Contributions follow the [MIT license](LICENSE).

@@ -1,88 +1,64 @@
 # maxibottest
 
-Пакет проверяет синхронные обработчики личного чата и группы через настоящий Dispatch. Запросы тестового бота к MAX остаются в памяти. Для запуска не требуются токен, сервер Webhook или Redis.
+[Home](../README.md) · [Example test](example_test.go) · [Русский](README.ru.md)
 
-## Первый тест
+Test synchronous handlers with an in-memory MAX transport. No token, Redis or public server is required.
 
-Сохраните [пример](example_test.go) в файле `profile_test.go`. Если у вашего приложения другое имя пакета, замените первую строку. Установите библиотеку командой `go get github.com/nullphosphor/maxibot@v1.0.0` и выполните `go test -v .`.
+## First test
+
+Install maxibot with `go get github.com/nullphosphor/maxibot@latest`. Save this as `ping_test.go` in a package named `main` and run `go test -v .`.
 
 ~~~go
-package maxibottest_test
+package main
 
 import (
-	"testing"
+    "testing"
 
-	maxi "github.com/nullphosphor/maxibot"
-	"github.com/nullphosphor/maxibot/maxibottest"
+    maxi "github.com/nullphosphor/maxibot"
+    "github.com/nullphosphor/maxibot/maxibottest"
 )
 
-func TestProfile(t *testing.T) {
-	test := maxibottest.New(t)
-	bot := test.Bot()
-	if err := bot.Handle("/start", func(c maxi.Context) error {
-		return c.SendKeyboard("Привет!", maxi.Row(maxi.CallbackButton("Профиль", "profile")))
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if err := bot.OnCallback("profile", func(c maxi.Context) error {
-		if err := c.Answer("Готово"); err != nil {
-			return err
-		}
-		return c.Send("Ваш профиль")
-	}); err != nil {
-		t.Fatal(err)
-	}
+func TestPing(t *testing.T) {
+    s := maxibottest.New(t)
+    if err := s.Bot().Handle("/ping", func(c maxi.Context) error {
+        return c.Send("pong")
+    }); err != nil {
+        t.Fatal(err)
+    }
 
-	test.Send("/start")
-	test.ExpectText("Привет!")
-	test.Click("Профиль")
-	test.ExpectNotification("Готово")
-	test.ExpectText("Ваш профиль")
-	test.ExpectNoMessage()
+    s.Send("/ping")
+    s.ExpectText("pong")
+    s.ExpectNoMessage()
 }
 ~~~
 
-## Уже есть бот
+## Existing handlers
 
-Если обработчики зарегистрированы заранее, передайте бота вторым аргументом.
+Use `maxibottest.New(t, bot)` to snapshot registered routes. Each session has a dummy token, a fresh state store and its own HTTP client. Later route changes on the original bot do not affect the session.
 
-~~~go
-test := maxibottest.New(t, bot)
-test.Send("/start")
-test.ExpectText("Привет!")
-test.Click("Профиль")
-test.ExpectText("Ваш профиль")
-~~~
+Handler closures can still share state or call external services, including the original bot. Use `c.Send` and `c.Bot()` and inject test doubles for external dependencies.
 
-New копирует зарегистрированные маршруты через Bot.Clone. Каждая сессия получает собственный HTTP-клиент, фиктивный токен и пустое хранилище состояний. Регистрация новых маршрутов на исходном боте после создания сессии на неё не влияет. Функции обработчиков и замыкания middleware могут разделять состояние. Цепочка Pre собирается заново.
+## Session methods
 
-Внешние зависимости приложения по-прежнему вызываются. Если обработчик использует захваченный в замыкании исходный бот, запрос может уйти через него. Используйте c.Send и c.Bot() либо регистрируйте обработчики сразу на test.Bot() и передавайте тестовые реализации внешних сервисов.
-
-## Проверки
-
-| Вызов | Поведение |
+| Method | Behavior |
 | --- | --- |
-| `Send(text, attachments...)` | Генерирует message_created от пользователя Tester с ID 1 в диалоге 100 |
-| `Click(label)` | Ищет точную подпись в последней отправленной или изменённой карточке. Для callback передаёт payload, для message отправляет текст кнопки |
-| `ExpectText(text)` | Забирает первое сообщение или изменение из очереди и сравнивает текст целиком |
-| `NextMessage()` | Забирает тот же элемент для проверки ID, Edited, Format, Link и Attachments |
-| `ExpectNoMessage()` | Проверяет, что очередь отправок и изменений пуста |
-| `ExpectNotification(text)` | Проверяет следующее непустое всплывающее уведомление |
-| `ExpectDeleted(id)` | Проверяет ID следующего удалённого сообщения |
+| Send | Deliver a message with optional attachments. The default user has ID 1 in dialog 100. |
+| Click | Press a uniquely labeled callback or message button on the latest card. |
+| ExpectText | Consume the next send or edit and compare the exact text. |
+| NextMessage | Consume the same queue to inspect the ID, edits, format, links or attachments. |
+| ExpectNoMessage | Check that no sends or edits remain. |
+| ExpectNotification | Consume the next nonempty callback notification. |
+| ExpectDeleted | Check the next deleted message ID. |
 
-Уведомления и удаления учитываются отдельно. Чтение ответа не убирает клавиатуру. Не вызывайте NextMessage и ExpectText для одного и того же ответа. Если кнопок с одинаковой подписью несколько, Click сообщит о неоднозначности.
+Reading a message keeps its keyboard available. Notifications and deletions have separate queues. Run steps from the test goroutine and finish handler work synchronously.
 
-## Границы симуляции
+## Groups and webhooks
 
-Сессия моделирует один личный диалог или группу. Выполняйте шаги из тестовой горутины. Поддерживаются отправка сообщения, ответ, пересылка внутри диалога, изменение, удаление и ответы на callback. Неподдерживаемый метод API завершит сценарий с ошибкой. Для проверки входящего контакта, изображения или координат передайте вложение в Send. Симулятор не воспроизводит интерфейс MAX, загрузку файлов, доставку отложенных сообщений, публичную доставку через HTTPS.
+The [group test](../examples/chat/main_test.go) uses NewGroup for chat metadata, AsUser to change the sender and ViaWebhook to route events through the HTTP handler in memory.
 
-[Сценарии showcase](../examples/showcase/offline_test.go) проверяют меню, ошибки ввода в /plan и изменение карточки. В репозитории выполните
+Each session models one chat. Unsupported API calls fail the test. The simulator does not reproduce the MAX interface, file uploads, scheduled delivery or public HTTPS delivery.
 
-~~~bash
-go test -v ./maxibottest
+~~~sh
+go test -v ./maxibottest ./examples/chat
 go test -v ./examples/showcase -run '^TestOffline'
 ~~~
-
-## Группа и Webhook
-
-[Тест команды /chat](../examples/chat/main_test.go) задаёт название группы и число участников через NewGroup. Меняйте отправителя методом AsUser перед Send или Click. Вызов ViaWebhook("test_secret") направляет события через HTTP-обработчик бота в памяти. Для проверки выполните `go test -v ./examples/chat`.
