@@ -20,6 +20,7 @@ type Bot struct {
 	hasStates        bool
 	handlersMu       sync.RWMutex
 	handlers         map[route]HandlerFunc
+	messageRoutes    []messageRoute
 	callbackPrefixes []string
 	middleware       []MiddlewareFunc
 	token            string

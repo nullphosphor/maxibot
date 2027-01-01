@@ -84,6 +84,14 @@ With webhooks disabled, run `go run ./examples/getupdates` to wait for one batch
 
 For subsequent requests, pass `page.Marker` as `GetUpdatesOptions.Marker` after processing the batch. The default HTTP client times out after one minute. For longer polls, configure `Settings.Client` with a timeout greater than the requested wait.
 
+## Keyboards, filters and forms
+
+- [NewKeyboardBuilder](examples/showcase/keyboard.go) supports chained Row and Grid calls. Build returns a checked attachment. Send validates and sends it directly.
+- [OnMessage](examples/showcase/handlers.go) runs the first matching filter after registered commands and active conversation steps, before the MessageCreated fallback. Combine TextIs, TextPrefix, TextMatches and custom filters with All, Any and Not. Middleware runs after selection.
+- [HandleForm](examples/showcase/plan.go) registers a command and its text questions together. Validate returns a retry prompt or an empty string. A successful Complete clears the conversation. Register /cancel separately to call ClearState. Use OnState for branching.
+
+Try /plan in showcase. The form works with both memory and Redis state stores. See the [Russian guide](README.ru.md#клавиатуры-фильтры-и-формы).
+
 ## Long polling
 
 With webhooks disabled and `MAX_BOT_TOKEN` set, run `go run ./examples/polling`. Press Ctrl+C to stop.

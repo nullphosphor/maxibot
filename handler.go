@@ -15,8 +15,12 @@ type HandlerFunc func(Context) error
 func (b *Bot) Handle(command string, handler HandlerFunc) error {
 	return b.handle(command, handler, nil)
 }
+func validCommand(command string) bool {
+	return len(command) > 1 && command[0] == '/' && strings.IndexFunc(command, unicode.IsSpace) < 0
+}
+
 func (b *Bot) handle(command string, handler HandlerFunc, chain []MiddlewareFunc) error {
-	if len(command) < 2 || command[0] != '/' || strings.IndexFunc(command, unicode.IsSpace) >= 0 {
+	if !validCommand(command) {
 		return errors.New("maxibot: expected a slash command without whitespace")
 	}
 	return b.register(route{"command", command}, handler, chain...)
@@ -119,6 +123,7 @@ func (b *Bot) Dispatch(ctx context.Context, update Update) error {
 	if handler == nil {
 		fallback = b.handlers[route{"event", update.UpdateType}]
 	}
+	filters := b.messageRoutes
 	states := b.hasStates
 	b.handlersMu.RUnlock()
 	if states {
@@ -139,6 +144,14 @@ func (b *Bot) Dispatch(ctx context.Context, update Update) error {
 				b.handlersMu.RLock()
 				handler = b.handlers[route{"state", state.Name}]
 				b.handlersMu.RUnlock()
+			}
+		}
+	}
+	if handler == nil && update.UpdateType == MessageCreated {
+		for _, r := range filters {
+			if r.match(c) {
+				handler = r.handle
+				break
 			}
 		}
 	}
