@@ -4,10 +4,13 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"sync"
+	"sync/atomic"
 )
 
 // Context binds a single update to the bot that received it.
 type Context struct {
+	values         *atomic.Pointer[sync.Map]
 	callbackPrefix string
 	ctx            context.Context
 	bot            *Bot
@@ -17,7 +20,7 @@ type Context struct {
 // NewContext creates a context for handling one update.
 // The supplied context controls cancellation and deadlines for Send.
 func (b *Bot) NewContext(ctx context.Context, update Update) Context {
-	return Context{ctx: ctx, bot: b, update: update}
+	return Context{values: new(atomic.Pointer[sync.Map]), ctx: ctx, bot: b, update: update}
 }
 
 // Context returns the underlying Go context.
@@ -117,4 +120,44 @@ func (c Context) answer(answer CallbackAnswer) error {
 		return errors.New("maxibot: missing callback")
 	}
 	return c.bot.AnswerCallback(c.ctx, c.update.Callback.CallbackID, answer)
+}
+
+// Set shares a value with downstream middleware and handlers of this update.
+// Map access is concurrent-safe. Synchronize mutations of stored objects separately.
+func (c Context) Set(key string, value any) {
+	m := c.values.Load()
+	if m == nil {
+		m = new(sync.Map)
+		if !c.values.CompareAndSwap(nil, m) {
+			m = c.values.Load()
+		}
+	}
+	m.Store(key, value)
+}
+
+// Get returns a value from this dispatch, or nil when the key is missing.
+func (c Context) Get(key string) any {
+	if c.values == nil {
+		return nil
+	}
+	m := c.values.Load()
+	if m == nil {
+		return nil
+	}
+	v, _ := m.Load(key)
+	return v
+}
+
+// WithText returns a shallow copy with replacement message text for routing.
+// The original update and Raw are unchanged. Messages without a body are left alone.
+func (c Context) WithText(text string) Context {
+	if c.Message() == nil || c.Message().Body == nil {
+		return c
+	}
+	msg := *c.Message()
+	body := *msg.Body
+	body.Text = &text
+	msg.Body = &body
+	c.update.Message = &msg
+	return c
 }

@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -14,6 +15,9 @@ const defaultURL = "https://platform-api2.max.ru"
 
 // Bot represents a MAX bot instance.
 type Bot struct {
+	retry            atomic.Pointer[RetryPolicy]
+	pre              []MiddlewareFunc
+	hooks            atomic.Pointer[dispatchHooks]
 	store            StateStore
 	storeOnce        sync.Once
 	dialogs          dialogLocks

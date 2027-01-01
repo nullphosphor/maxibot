@@ -6,12 +6,11 @@ import (
 	"iter"
 	"net"
 	"slices"
-	"time"
 )
 
 // Updates long polls MAX and yields events in order. Breaking the loop or
 // canceling ctx stops polling. A terminal error is yielded once with a zero
-// Update. Temporary failures are retried three times with the same marker.
+// Update. By default temporary failures are retried three times with the same marker.
 // Retry-After above one minute returns the error to the caller immediately.
 func (b *Bot) Updates(ctx context.Context) iter.Seq2[Update, error] {
 	return b.UpdatesWithOptions(ctx, PollOptions{})
@@ -29,6 +28,25 @@ type PollOptions struct {
 // UpdatesWithOptions starts each iteration at the supplied marker. Breaking
 // the loop leaves the current page uncommitted.
 func (b *Bot) UpdatesWithOptions(ctx context.Context, options PollOptions) iter.Seq2[Update, error] {
+	pages := b.pollPages(ctx, options)
+	return func(yield func(Update, error) bool) {
+		for page, err := range pages {
+			if err != nil {
+				yield(Update{}, err)
+				return
+			}
+			for _, u := range page.Updates {
+				if ctx.Err() != nil || !yield(u, nil) {
+					return
+				}
+			}
+		}
+	}
+}
+
+// A consumer has to accept the complete page before advancing its marker.
+func (b *Bot) pollPages(ctx context.Context, options PollOptions) iter.Seq2[*UpdateList, error] {
+	waits := b.retryPolicy().Poll
 	initial := options.GetUpdatesOptions
 	initial.Types = slices.Clone(initial.Types)
 	if initial.Marker != nil {
@@ -39,10 +57,10 @@ func (b *Bot) UpdatesWithOptions(ctx context.Context, options PollOptions) iter.
 		v := *initial.Timeout
 		initial.Timeout = &v
 	}
-	return func(yield func(Update, error) bool) {
+	return func(yield func(*UpdateList, error) bool) {
 		opts := initial
 		if opts.Timeout != nil && *opts.Timeout == 0 {
-			yield(Update{}, errors.New("maxibot: continuous polling requires a positive timeout"))
+			yield(nil, errors.New("maxibot: continuous polling requires a positive timeout"))
 			return
 		}
 		retries := 0
@@ -52,28 +70,22 @@ func (b *Bot) UpdatesWithOptions(ctx context.Context, options PollOptions) iter.
 				if ctx.Err() != nil {
 					return
 				}
-				delay := time.Second << retries
-				var apiErr *Error
-				if errors.As(err, &apiErr) {
-					delay = max(delay, apiErr.RetryAfter)
-				}
-				if retries >= 3 || !retryablePollError(err) || delay > time.Minute {
-					yield(Update{}, err)
+				if !retryablePollError(err) {
+					yield(nil, err)
 					return
 				}
-				select {
-				case <-ctx.Done():
+				if failure := waitRetry(ctx, waits, retries, err); failure != nil {
+					if ctx.Err() == nil {
+						yield(nil, failure)
+					}
 					return
-				case <-time.After(delay):
-					retries++
-					continue
 				}
+				retries++
+				continue
 			}
 			retries = 0
-			for _, update := range page.Updates {
-				if ctx.Err() != nil || !yield(update, nil) {
-					return
-				}
+			if ctx.Err() != nil || !yield(page, nil) {
+				return
 			}
 			// An empty poll may omit the marker. Keep the last known cursor.
 			if page.Marker != nil {
@@ -82,7 +94,7 @@ func (b *Bot) UpdatesWithOptions(ctx context.Context, options PollOptions) iter.
 				}
 				if options.SaveMarker != nil && (opts.Marker == nil || *opts.Marker != *page.Marker) {
 					if err := options.SaveMarker(ctx, *page.Marker); err != nil {
-						yield(Update{}, err)
+						yield(nil, err)
 						return
 					}
 				}

@@ -92,13 +92,21 @@ For subsequent requests, pass `page.Marker` as `GetUpdatesOptions.Marker` after 
 
 Try /plan in showcase. The form works with both memory and Redis state stores. See the [Russian guide](README.ru.md#клавиатуры-фильтры-и-формы).
 
+## Concurrent polling and reliability
+
+See the [worker example](examples/workers/main.go) and [Russian guide](RELIABILITY.ru.md). StartConcurrent limits worker count per page and keeps each user's events in order. Actorless events use the chat ID. A failed page is left uncommitted. Make side effects idempotent. Cancellation stops intake and grants active handlers ShutdownTimeout before canceling their contexts. Workers must honor cancellation. StartConcurrent waits for them to return.
+
+Dispatch now recovers panics as ErrHandlerPanic. OnError observes dispatch failures without swallowing them. Polling failures are returned by the polling method. Pre runs before routing. Use StripBotMention with your own bot username for group commands. HandleWith adds command-specific middleware. Context.Set and Get share values within a single dispatch.
+
+SetRetryPolicy configures Poll, RateLimit and Upload delays. Nil uses defaults and an explicit empty slice disables retries. RateLimit retries explicit HTTP 429 responses from Bot API requests other than /updates only when configured. Upload reuses an already uploaded token. Ambiguous message writes are not automatically replayed after network failures or HTTP 5xx responses.
+
 ## Long polling
 
 With webhooks disabled and `MAX_BOT_TOKEN` set, run `go run ./examples/polling`. Press Ctrl+C to stop.
 
 Use `for update, err := range bot.Updates(ctx)` and check `err` before handling each event. The next batch is requested after the loop processes the current one. Breaking the loop or canceling the context stops polling without an error. Each new loop starts without a saved marker.
 
-Timeouts, HTTP 429 and 5xx responses trigger up to three retries with minimum delays of 1, 2 and 4 seconds, subject to Retry-After. Other errors end the loop after yielding the error once.
+By default timeouts, HTTP 429 and 5xx responses trigger up to three retries with minimum delays of 1, 2 and 4 seconds, subject to Retry-After. Other errors end the loop after yielding the error once.
 
 ## Handling a message
 
