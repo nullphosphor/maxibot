@@ -9,7 +9,12 @@ import (
 // It returns nil on cancellation and stops on the first polling or handler error.
 // Use Updates and Dispatch directly to continue after handler errors.
 func (b *Bot) Start(ctx context.Context) error {
-	for update, err := range b.Updates(ctx) {
+	return b.StartWithOptions(ctx, PollOptions{})
+}
+
+// StartWithOptions saves each marker only after every handler on the page succeeds.
+func (b *Bot) StartWithOptions(ctx context.Context, options PollOptions) error {
+	for update, err := range b.UpdatesWithOptions(ctx, options) {
 		if err != nil {
 			return err
 		}

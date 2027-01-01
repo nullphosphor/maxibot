@@ -13,27 +13,42 @@ import (
 	"strings"
 )
 
-// Upload streams a single file to MAX and returns a reusable attachment.
-// Supply the exact byte count. The caller owns and closes src.
-func (b *Bot) Upload(ctx context.Context, kind, name string, src io.Reader, size int64) (Attachment, error) {
+// UploadTarget contains a temporary upload URL and optional media token.
+// Keep both private and do not log them.
+type UploadTarget struct {
+	URL   string `json:"url"`
+	Token string `json:"token,omitempty"`
+}
+
+// CreateUpload requests an upload destination for a custom transport.
+// For a complete multipart upload use Upload instead.
+func (b *Bot) CreateUpload(ctx context.Context, kind string) (*UploadTarget, error) {
 	switch kind {
 	case "image", "file", "video", "audio":
 	default:
-		return Attachment{}, errors.New("maxibot: unsupported upload type")
+		return nil, errors.New("maxibot: unsupported upload type")
 	}
-	if src == nil || size <= 0 || name == "" || strings.ContainsAny(name, "\r\n/\\") {
-		return Attachment{}, errors.New("maxibot: invalid upload source or filename")
-	}
-	var dest struct {
-		URL   string
-		Token string
-	}
+	var dest UploadTarget
 	if err := b.request(ctx, http.MethodPost, "/uploads", url.Values{"type": {kind}}, nil, &dest); err != nil {
-		return Attachment{}, err
+		return nil, err
 	}
 	u, err := url.Parse(dest.URL)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
-		return Attachment{}, errors.New("maxibot: invalid upload URL")
+		return nil, errors.New("maxibot: invalid upload URL")
+	}
+
+	return &dest, nil
+}
+
+// Upload streams a single file to MAX and returns a reusable attachment.
+// Supply the exact byte count. The caller owns and closes src.
+func (b *Bot) Upload(ctx context.Context, kind, name string, src io.Reader, size int64) (Attachment, error) {
+	if src == nil || size <= 0 || name == "" || strings.ContainsAny(name, "\r\n/\\") {
+		return Attachment{}, errors.New("maxibot: invalid upload source or filename")
+	}
+	dest, err := b.CreateUpload(ctx, kind)
+	if err != nil {
+		return Attachment{}, err
 	}
 
 	// Only buffer the multipart envelope, even for large files.
@@ -73,13 +88,16 @@ func (b *Bot) Upload(ctx context.Context, kind, name string, src io.Reader, size
 	if kind == "image" || kind == "file" {
 		var result struct {
 			Token  string
-			Photos map[string]struct{ Token string }
+			Photos Photos
 		}
 		if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
 			return Attachment{}, err
 		}
 		token = result.Token
 		if kind == "image" {
+			if len(result.Photos) > 1 {
+				return ImagePhotos(result.Photos)
+			}
 			for _, photo := range result.Photos {
 				if photo.Token != "" {
 					token = photo.Token

@@ -19,7 +19,8 @@ type ContactPayload struct {
 
 // MediaPayload contains the reusable token and optional temporary download URL.
 type MediaPayload struct {
-	Token   string `json:"token"`
+	Photos  Photos `json:"photos,omitempty"`
+	Token   string `json:"token,omitempty"`
 	URL     string `json:"url,omitempty"`
 	PhotoID *int64 `json:"photo_id,omitempty"`
 }
@@ -95,7 +96,7 @@ func (a Attachment) DecodeMedia() (*MediaPayload, error) {
 	if err := json.Unmarshal(a.Payload, &data); err != nil {
 		return nil, err
 	}
-	if data.Token == "" && data.URL == "" {
+	if data.Token == "" && data.URL == "" && !(a.Type == "image" && data.Photos.valid()) {
 		return nil, errors.New("maxibot: missing media token or URL")
 	}
 	return &data, nil
@@ -106,6 +107,9 @@ func (a Attachment) ReuseMedia() (Attachment, error) {
 	data, err := a.DecodeMedia()
 	if err != nil {
 		return Attachment{}, err
+	}
+	if a.Type == "image" && data.Photos.valid() {
+		return ImagePhotos(data.Photos)
 	}
 	if data.Token == "" {
 		return Attachment{}, errors.New("maxibot: media has no reusable token")
@@ -147,4 +151,79 @@ func (c Context) SendContact(name string, userID int64) error {
 		return err
 	}
 	return c.SendMedia("", a)
+}
+
+// VideoThumbnail contains the preview returned for a video.
+type VideoThumbnail struct {
+	URL string `json:"url"`
+}
+
+// UploadedPhoto is one entry in a MAX upload response.
+type UploadedPhoto struct {
+	Token string `json:"token,omitempty"`
+}
+
+// Photos keeps the original identifiers from the upload server.
+type Photos map[string]UploadedPhoto
+
+func (p Photos) valid() bool {
+	for key, v := range p {
+		if key == "" || v.Token == "" {
+			return false
+		}
+	}
+	return len(p) > 0
+}
+
+// ImagePhotos attaches the full photos object returned by an upload.
+func ImagePhotos(p Photos) (Attachment, error) {
+	if !p.valid() {
+		return Attachment{}, errors.New("maxibot: invalid photo map")
+	}
+	raw, err := json.Marshal(MediaPayload{Photos: p})
+	return Attachment{Type: "image", Payload: raw}, err
+}
+
+// StickerPayload describes an incoming sticker.
+type StickerPayload struct {
+	Code string `json:"code"`
+	URL  string `json:"url,omitempty"`
+}
+
+// DecodeSticker returns the sticker code and optional download URL.
+func (a Attachment) DecodeSticker() (*StickerPayload, error) {
+	var v StickerPayload
+	if a.Type != "sticker" || json.Unmarshal(a.Payload, &v) != nil || v.Code == "" {
+		return nil, errors.New("maxibot: invalid sticker")
+	}
+	return &v, nil
+}
+
+// SharePayload identifies the content in a link preview.
+type SharePayload struct {
+	URL   string `json:"url,omitempty"`
+	Token string `json:"token,omitempty"`
+}
+
+// DecodeShare reads a link preview's URL or token.
+func (a Attachment) DecodeShare() (*SharePayload, error) {
+	var v SharePayload
+	if a.Type != "share" || json.Unmarshal(a.Payload, &v) != nil || v.Token == "" && v.URL == "" {
+		return nil, errors.New("maxibot: invalid share")
+	}
+	return &v, nil
+}
+
+// ShareToken attaches a previously generated preview.
+func ShareToken(token string) Attachment { return Media("share", token) }
+
+// DecodeKeyboard returns the rows of an inline keyboard.
+func (a Attachment) DecodeKeyboard() ([][]Button, error) {
+	var v struct {
+		Buttons [][]Button `json:"buttons"`
+	}
+	if a.Type != "inline_keyboard" || json.Unmarshal(a.Payload, &v) != nil || len(v.Buttons) == 0 {
+		return nil, errors.New("maxibot: invalid keyboard")
+	}
+	return v.Buttons, nil
 }
