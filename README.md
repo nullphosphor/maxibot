@@ -1,5 +1,7 @@
 # maxibot
 
+[Interactive showcase bot](examples/showcase/)
+
 A simple and idiomatic Go framework for building MAX bots,
 inspired by Telebot.
 
