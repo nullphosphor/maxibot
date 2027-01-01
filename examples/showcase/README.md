@@ -1,76 +1,57 @@
-# Тестовый бот maxibot
+# Showcase
 
-Нужны Go 1.25+ и тестовый бот MAX. Для Long Polling отключите вебхук и остановите другие экземпляры бота. Пример не меняет подписки.
+[Examples](../README.md) · [Русский](README.ru.md)
 
-В корне репозитория создайте файл `.env` по образцу [.env.example](.env.example). Если файл уже существует, добавьте в него нужные строки. Git игнорирует `.env`. Переменные окружения имеют приоритет.
+Run a test bot with Go 1.25+ from the repository root. For an offline check, run `go test ./examples/showcase`. The live demo uses Russian prompts.
 
-~~~dotenv
-MAX_BOT_TOKEN=ваш_токен
-# MAX_APP=my_bot
-~~~
+## Start polling
 
-MAX_APP задаёт имя бота с подключённым мини-приложением. Без него кнопка запуска приложения скрыта.
+Disable webhooks and stop other pollers for this token. Set `MAX_BOT_TOKEN` or create a local `.env` in the repository root using [.env.example](.env.example). Keep it private. Set `MAX_APP` to the bot name for a connected Mini App if available. Only these two settings are read from the file.
 
 ~~~sh
 go run ./examples/showcase
 ~~~
 
-## Проверка в личном чате
+Stop with Ctrl+C. Stop the previous process before switching modes.
 
-Кнопки меню вызывают обработчики напрямую через callback. Для проверки отправки текста нажмите «Привет» в разделе «Кнопки». После обновления отправьте /start вручную, чтобы получить новую клавиатуру.
+## Private chat
 
-| Команда | Ожидаемый результат |
+| Command | Expected behavior |
 | --- | --- |
-| /start | Появляется меню. Кнопка «Проверить связь» показывает «Понг!» |
-| /buttons | Кнопки отправки сообщения, callback, ссылки, буфера обмена, контакта, геопозиции и при настройке MAX_APP запуска приложения |
-| /profile | Имя и ID отправителя из события |
-| /media | Выберите фото, видео, аудио или файл. Бот загружает встроенный образец и отправляет его в этот чат |
-| /messages | Измените текст карточки, процитируйте её, перешлите в тот же диалог и в конце нажмите «Удалить» |
-| /format | Два сообщения с жирным текстом, курсивом и моноширинным фрагментом через HTML и Markdown |
-| /location | Бот отправит точку на Красной площади без запроса ваших координат |
-| /app | При заданном MAX_APP открывает выбор между кнопкой и ссылкой для запуска мини-приложения с параметром showcase |
-| /plan | Введите тему, затем 0 и 15. Бот попросит исправить 0 и составит план для 15 минут. /cancel сбрасывает форму |
-| /dialog | Введите тему и подтвердите выбор. «Нет» возвращает к вводу темы. Состояние хранится в памяти 10 минут |
-| /cancel | Сброс диалога и возврат в меню |
-| /reminder проверить почту | MAX отправит «проверить почту» через пять минут. Без текста используется тестовая фраза |
+| /start | Open the menu and try the connection check. This resets the conversation. |
+| /buttons | Try message, callback, link and clipboard buttons. Sharing contacts or location sends personal data to the chat. You can skip both. |
+| /profile | Show the sender’s name and ID. |
+| /media | Upload a bundled photo, video, audio clip or file. No local FFmpeg installation is required. |
+| /messages | Edit, quote, forward and delete a test message. |
+| /format | Compare HTML and Markdown. |
+| /location | Receive a fixed map location without sharing your own. |
+| /app | Open a configured Mini App by button or link. |
+| /plan | Enter a topic, then 0 and 15. Expect a validation prompt followed by a weekly plan. |
+| /dialog | Enter a topic and confirm it or go back. |
+| /cancel | Clear the current conversation and return to the menu. |
+| /reminder check mail | Schedule a message for five minutes later. Check for delivery before retrying. |
 
-Контакт и координаты отправляются в чат MAX только при выборе соответствующих кнопок и подтверждении. Бот отвечает подтверждением получения. Для теста достаточно открыть клавиатуру.
+## Groups and channels
 
-## Проверка в тестовой группе
+Use a test group where the bot can read members and pin messages. Send `/admin` to check the member count and your role. Admins and owners can use `/admin list`. The owner can use `/admin pin` to pin the command itself, potentially replacing an existing pin.
 
-Добавьте бота с правами чтения участников и закрепления сообщений. Команда `/admin` показывает число участников и вашу роль. Владелец или администратор может проверить число администраторов через `/admin list`. Только владелец может выполнить `/admin pin`. Это закрепит саму команду и может заменить прежнее закрепление.
+For comments, supply a test channel ID and your user ID from /profile. Give the bot permission to read and reply to comments. Post `/testcomment` below a channel post. The reply is visible to readers. Both IDs are required.
 
-## Диагностика
-
-Остановка по Ctrl+C. При временных сетевых сбоях, 429 и 5xx библиотека повторяет опрос до трёх раз с учётом Retry-After. При окончательной ошибке опроса процесс завершается. При 503 проверьте доступ к API из этой сети. После ошибки отдельной команды бот продолжает принимать события. Перед повтором напоминания проверьте, не пришло ли оно уже.
-
-Автотесты работают без токена и сети через `go test ./examples/showcase`. Образцы созданы с помощью FFmpeg из тестовых таблиц и синусоиды. Для запуска бота FFmpeg не нужен.
-
-Если опрос остановился, выполните `go run ./examples/diagnose`. Проверка без токена должна вернуть HTTP 401. Если журнал сообщает о неизвестном центре сертификации, следуйте [инструкции по TLS](../../README.ru.md#диагностика-сети-и-tls). В терминале задайте `MAX_USE_BUNDLED_CA=1` или путь в `MAX_CA_FILE`, затем повторите запуск в нём. Пример проверяет отпечаток корневого сертификата и сохраняет проверку имени сервера.
-
-## Дополнительные сценарии
-
-Команды ниже выполняются в Bash из корня репозитория. В .env читаются только MAX_BOT_TOKEN и MAX_APP. Остальные параметры задайте в терминале. Перед сменой режима остановите предыдущий процесс.
-
-### Комментарии в тестовом канале
-
-Подставьте ID своего канала и ID пользователя из /profile. Боту нужны права читать комментарии и отвечать на них. Оставьте комментарий `/testcomment` под постом. Ответ будет виден читателям ветки. Другие пользователи и каналы игнорируются. Без обеих переменных обработчик выключен.
-
-~~~bash
+~~~sh
 MAX_CHANNEL_ID=-123456 MAX_TEST_USER_ID=123456 go run ./examples/showcase
 ~~~
 
-### Сохранение диалога в Redis
+## Redis
 
-Используйте доступный Redis и отдельный префикс для каждого бота. Запустите /dialog, отправьте тему, остановите процесс и запустите его той же командой. В течение десяти минут ответьте «Да» без /start, поскольку /start сбрасывает состояние. В ответе должна сохраниться тема.
+Use a dedicated prefix for each bot. Start /dialog, enter a topic and restart with the same command. Confirm within ten minutes without sending /start. The bot should remember the topic.
 
-~~~bash
+~~~sh
 MAX_REDIS_URL=redis://127.0.0.1:6379 MAX_REDIS_PREFIX=showcase-test go run ./examples/showcase
 ~~~
 
-### Webhook
+## Webhook
 
-Требуется публичный HTTPS-адрес с проксированием пути /max на http://127.0.0.1:8080/max. В двух терминалах задайте одинаковые переменные. Используйте случайный секрет длиной от 5 до 256 символов из латинских букв, цифр, дефиса и подчёркивания.
+Proxy a public HTTPS endpoint to `http://127.0.0.1:8080/max`. In both Bash terminals set the same URL and a random secret of 5–256 letters, digits, underscores or hyphens. Redelivery can run a command twice. Use a test bot.
 
 ~~~bash
 export MAX_WEBHOOK_URL=https://example.org/max
@@ -78,18 +59,20 @@ read -rs -p 'Webhook secret: ' MAX_WEBHOOK_SECRET
 export MAX_WEBHOOK_SECRET
 ~~~
 
-В первом терминале запустите приём событий.
+Start the server in the first terminal.
 
-~~~bash
+~~~sh
 MAX_WEBHOOK_MODE=serve go run ./examples/showcase
 ~~~
 
-Во втором зарегистрируйте подписку один раз. Проверьте /start и кнопки. Перед возвращением к Long Polling снимите подписку последней командой и остановите сервер.
+Subscribe once in the second terminal. Test /start and the buttons. Unsubscribe and stop the server before returning to polling.
 
-~~~bash
+~~~sh
 MAX_WEBHOOK_MODE=subscribe go run ./examples/showcase
-# После проверки
+# After testing
 MAX_WEBHOOK_MODE=unsubscribe go run ./examples/showcase
 ~~~
 
-Webhook может доставлять события повторно. Используйте этот пример на тестовом боте, поскольку при повторной доставке команда может выполниться дважды.
+## Troubleshooting
+
+The bot continues after individual command errors. Polling stops on terminal errors. Run `go run ./examples/diagnose` without a token and expect HTTP 401. For HTTP 503, check API availability from your network. For an unknown issuer, follow the [TLS guide](../../docs/guide.md#tls-certificates).

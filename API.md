@@ -1,6 +1,6 @@
 # MAX Bot API · maxibot
 
-[Quick start](README.en.md) · [Примеры](examples/) · [Go reference](https://pkg.go.dev/github.com/nullphosphor/maxibot)
+[Quick start](README.en.md) · [Examples](examples/) · [Go reference](https://pkg.go.dev/github.com/nullphosphor/maxibot)
 
 This index maps 38 documented HTTP operations to Go methods. Live verification requires a MAX bot.
 
