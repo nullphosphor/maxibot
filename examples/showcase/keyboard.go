@@ -12,15 +12,15 @@ func menu(c maxi.Context) error {
 		}
 	}
 	return c.SendKeyboard("Выберите тест. /dialog запускает диалог, /reminder планирует сообщение через 5 минут. Для проверки группы отправьте /admin в группе.",
-		maxi.Row(maxi.MessageButton("/buttons"), maxi.MessageButton("/profile")),
-		maxi.Row(maxi.MessageButton("/media"), maxi.MessageButton("/dialog")),
-		maxi.Row(maxi.MessageButton("/reminder"), maxi.CallbackButton("Проверить связь", "ping")))
+		maxi.Row(maxi.CallbackButton("Кнопки", "menu:buttons"), maxi.CallbackButton("Профиль", "menu:profile")),
+		maxi.Row(maxi.CallbackButton("Медиа", "menu:media"), maxi.CallbackButton("Диалог", "menu:dialog")),
+		maxi.Row(maxi.CallbackButton("Напомнить через 5 мин", "menu:reminder"), maxi.CallbackButton("Проверить связь", "ping")))
 }
 
 func buttons(app string) maxi.HandlerFunc {
 	return func(c maxi.Context) error {
 		rows := [][]maxi.Button{
-			maxi.Row(maxi.CallbackButton("Пинг", "ping"), maxi.MessageButton("/start")),
+			maxi.Row(maxi.CallbackButton("Пинг", "ping"), maxi.MessageButton("Привет"), maxi.CallbackButton("В меню", "menu:start")),
 			maxi.Row(maxi.LinkButton("GitHub", "https://github.com/nullphosphor/maxibot"), maxi.ClipboardButton("Копировать", "maxibot")),
 			maxi.Row(maxi.ContactButton("Контакт"), maxi.LocationButton("Геопозиция")),
 		}
@@ -32,6 +32,9 @@ func buttons(app string) maxi.HandlerFunc {
 }
 
 func received(c maxi.Context) error {
+	if c.Text() == "Привет" {
+		return c.Send("Привет! Кнопка отправки сообщения работает.")
+	}
 	if _, ok := c.Attachment("contact"); ok {
 		return c.Send("Контакт получен.")
 	}

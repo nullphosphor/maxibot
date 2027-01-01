@@ -11,21 +11,41 @@ import (
 
 func register(bot *maxi.Bot, app string) error {
 	private := bot.Group(maxi.Only(maxi.Private))
+	actions := map[string]maxi.HandlerFunc{
+		"buttons": buttons(app), "profile": profile, "media": media, "dialog": dialog, "reminder": reminder, "start": menu,
+	}
+	for name, action := range actions {
+		if name == "start" {
+			if err := bot.Handle("/start", menu); err != nil {
+				return err
+			}
+		} else if err := private.Handle("/"+name, action); err != nil {
+			return err
+		}
+		if err := private.OnCallback("menu:"+name, func(c maxi.Context) error {
+			if err := c.Answer("Принято"); err != nil {
+				return err
+			}
+			return action(c)
+		}); err != nil {
+			return err
+		}
+	}
 	return errors.Join(
 		bot.On(maxi.BotStarted, menu),
-		bot.Handle("/start", menu),
 		bot.Handle("/admin", admin),
-		private.Handle("/buttons", buttons(app)),
-		private.Handle("/profile", profile),
-		private.Handle("/media", media),
-		private.Handle("/reminder", reminder),
-		private.Handle("/dialog", dialog),
 		private.Handle("/cancel", menu),
 		private.OnState("topic", topic),
 		private.OnState("confirm", confirm),
 		private.OnCallback("ping", func(c maxi.Context) error { return c.Answer("Понг!") }),
 		private.OnCallbackPrefix("media:", media),
-		private.On(maxi.MessageCreated, received),
+		private.On(maxi.MessageCreated, func(c maxi.Context) error {
+			// Old message buttons can send a literal backslash before the slash.
+			if name, ok := strings.CutPrefix(c.Text(), `\/`); ok && actions[name] != nil {
+				return actions[name](c)
+			}
+			return received(c)
+		}),
 	)
 }
 
@@ -71,7 +91,10 @@ func confirm(c maxi.Context) error {
 }
 
 func reminder(c maxi.Context) error {
-	text := strings.Join(c.Args(), " ")
+	var text string
+	if c.Update().Callback == nil {
+		text = strings.Join(c.Args(), " ")
+	}
 	if text == "" {
 		text = "Тестовое напоминание от maxibot."
 	}

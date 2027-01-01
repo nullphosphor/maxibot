@@ -22,7 +22,9 @@ type transport func(*http.Request) (*http.Response, error)
 func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestShowcase(t *testing.T) {
-	var last string
+	var last, scheduled string
+	var rows [][]maxi.Button
+	var answers int
 	var pins, uploads int
 	var owner bool
 	client := &http.Client{Transport: transport(func(r *http.Request) (*http.Response, error) {
@@ -30,17 +32,22 @@ func TestShowcase(t *testing.T) {
 		switch r.URL.Path {
 		case "/messages", "/scheduled-messages":
 			var body struct {
-				Text string
-				At   int64 `json:"scheduled_at"`
+				Text        string
+				Attachments []maxi.Attachment
+				At          int64 `json:"scheduled_at"`
 			}
 			require.NoError(t, json.NewDecoder(r.Body).Decode(&body))
 			last = body.Text
+			if len(body.Attachments) > 0 {
+				rows, _ = body.Attachments[0].DecodeKeyboard()
+			}
 			if r.URL.Path == "/scheduled-messages" {
-				require.Equal(t, "чай", last)
+				scheduled = last
 				require.WithinDuration(t, time.Now().Add(5*time.Minute), time.UnixMilli(body.At), time.Second)
 			}
 			result = `{"message":{"body":{"mid":"abc"}}}`
 		case "/answers":
+			answers++
 		case "/uploads":
 			result = `{"url":"https://upload.test/data","token":"a"}`
 		case "/data":
@@ -78,6 +85,31 @@ func TestShowcase(t *testing.T) {
 		require.Contains(t, last, want)
 	}
 	send("/start", "Выберите")
+	menuRows := rows
+	click := func(button maxi.Button, want string) {
+		t.Helper()
+		require.Equal(t, "callback", button.Type)
+		before := answers
+		original := "/start текст исходного сообщения"
+		source := &maxi.Message{Sender: &maxi.User{IsBot: true, UserID: 42}, Recipient: msg.Recipient, Body: &maxi.MessageBody{Text: &original}}
+		cb := &maxi.Callback{CallbackID: "click", Payload: button.Payload, User: actor}
+		last = ""
+		require.NoError(t, bot.Dispatch(t.Context(), maxi.Update{UpdateType: maxi.MessageCallback, Message: source, Callback: cb}))
+		require.Equal(t, before+1, answers)
+		require.Contains(t, last, want)
+	}
+	click(menuRows[0][0], "Контакт")
+	click(rows[0][2], "Выберите")
+	click(menuRows[0][1], "Ира")
+	click(menuRows[1][0], "вложение")
+	click(menuRows[1][1], "тему")
+	send("Go", "Изучаем")
+	send("Да", "Тема выбрана")
+	click(menuRows[2][0], "5 минут")
+	require.Equal(t, "Тестовое напоминание от maxibot.", scheduled)
+	send(`\/buttons`, "Контакт")
+	send(`\/profile`, "Ира")
+	send(`\/admin`, "/start")
 	send("/profile", "Ира")
 	send("/buttons", "Контакт")
 	send("/dialog", "тему")
@@ -89,6 +121,7 @@ func TestShowcase(t *testing.T) {
 	send("/cancel", "Выберите")
 	send("Go", "/start")
 	send("/reminder чай", "5 минут")
+	require.Equal(t, "чай", scheduled)
 	send("/media", "вложение")
 	for _, kind := range []string{"video", "image", "file", "audio"} {
 		cb := &maxi.Callback{CallbackID: "1", Payload: "media:" + kind, User: actor}
