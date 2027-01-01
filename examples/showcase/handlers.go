@@ -1,0 +1,112 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	maxi "github.com/nullphosphor/maxibot"
+)
+
+func register(bot *maxi.Bot, app string) error {
+	private := bot.Group(maxi.Only(maxi.Private))
+	return errors.Join(
+		bot.On(maxi.BotStarted, menu),
+		bot.Handle("/start", menu),
+		bot.Handle("/admin", admin),
+		private.Handle("/buttons", buttons(app)),
+		private.Handle("/profile", profile),
+		private.Handle("/media", media),
+		private.Handle("/reminder", reminder),
+		private.Handle("/dialog", dialog),
+		private.Handle("/cancel", menu),
+		private.OnState("topic", topic),
+		private.OnState("confirm", confirm),
+		private.OnCallback("ping", func(c maxi.Context) error { return c.Answer("Понг!") }),
+		private.OnCallbackPrefix("media:", media),
+		private.On(maxi.MessageCreated, received),
+	)
+}
+
+func profile(c maxi.Context) error {
+	u := c.Sender()
+	return c.Send(fmt.Sprintf("Имя — %s\nID в MAX — %d", u.FirstName, u.UserID))
+}
+
+func dialog(c maxi.Context) error {
+	if err := c.SetState("topic", nil); err != nil {
+		return err
+	}
+	return c.Send("Какую тему изучим? Введите до 80 символов. Для выхода отправьте /cancel.")
+}
+
+func topic(c maxi.Context) error {
+	text := strings.TrimSpace(c.Text())
+	if text == "" || len([]rune(text)) > 80 {
+		return c.Send("Введите тему от 1 до 80 символов.")
+	}
+	if err := c.SetState("confirm", map[string]string{"topic": text}); err != nil {
+		return err
+	}
+	return c.SendKeyboard("Изучаем «"+text+"»?", maxi.Row(maxi.MessageButton("Да"), maxi.MessageButton("Нет")))
+}
+
+func confirm(c maxi.Context) error {
+	switch strings.ToLower(strings.TrimSpace(c.Text())) {
+	case "нет":
+		return dialog(c)
+	case "да":
+		state, err := c.State()
+		if err != nil {
+			return err
+		}
+		if err = c.ClearState(); err != nil {
+			return err
+		}
+		return c.Send("Тема выбрана — " + state.Data["topic"] + ". Диалог завершён.")
+	default:
+		return c.Send("Ответьте «Да» или «Нет».")
+	}
+}
+
+func reminder(c maxi.Context) error {
+	text := strings.Join(c.Args(), " ")
+	if text == "" {
+		text = "Тестовое напоминание от maxibot."
+	}
+	if _, err := c.Schedule(time.Now().Add(5*time.Minute), maxi.Text(text)); err != nil {
+		return err
+	}
+	return c.Send("MAX принял напоминание. Оно придёт через 5 минут.")
+}
+
+func admin(c maxi.Context) error {
+	if c.Message().Recipient.ChatType != maxi.ChatTypeChat {
+		return c.Send("Отправьте /admin в тестовой группе.")
+	}
+	member, err := c.SenderMember()
+	if err != nil {
+		return err
+	}
+	if strings.Join(c.Args(), " ") == "pin" {
+		if !member.IsOwner {
+			return c.Send("Закрепление в этом примере доступно только владельцу группы.")
+		}
+		if err := c.Pin(false); err != nil {
+			return err
+		}
+		return c.Send("Команда закреплена.")
+	}
+	chat, err := c.Chat()
+	if err != nil {
+		return err
+	}
+	role := "участник"
+	if member.IsOwner {
+		role = "владелец"
+	} else if member.IsAdmin {
+		role = "администратор"
+	}
+	return c.Send(fmt.Sprintf("Участников — %d. Ваша роль — %s. Владелец может закрепить команду через /admin pin.", chat.ParticipantsCount, role))
+}
