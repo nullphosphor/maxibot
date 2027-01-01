@@ -125,3 +125,42 @@ func TestUpdatesCancel(t *testing.T) {
 		})
 	}
 }
+
+func TestNonAdvancingPageStopsPolling(t *testing.T) {
+	for _, marker := range []string{"null", "7"} {
+		t.Run(marker, func(t *testing.T) {
+			calls := 0
+			b := pollingBot(t, func(*http.Request) (*http.Response, error) {
+				calls++
+				if calls > 1 {
+					return pollResponse(401, "{}")
+				}
+				return pollResponse(200, `{"updates":[{"update_type":"test"}],"marker":`+marker+"}")
+			})
+			initial := int64(7)
+			seen := 0
+			var failure error
+			for _, err := range b.UpdatesWithOptions(t.Context(), PollOptions{GetUpdatesOptions: GetUpdatesOptions{Marker: &initial}}) {
+				if err != nil {
+					failure = err
+					break
+				}
+				seen++
+			}
+			require.ErrorContains(t, failure, "marker")
+			require.Equal(t, 1, seen)
+			require.Equal(t, 1, calls)
+		})
+	}
+}
+
+func TestInvalidRequestInputsStayLocal(t *testing.T) {
+	b := pollingBot(t, func(*http.Request) (*http.Response, error) {
+		t.Fatal("unexpected HTTP request")
+		return nil, nil
+	})
+	_, err := b.GetMessage(t.Context(), `bad\id`)
+	require.Error(t, err)
+	_, err = b.Upload(t.Context(), "file", "demo.txt", strings.NewReader(""), 1<<63-1)
+	require.ErrorContains(t, err, "content length")
+}

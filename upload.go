@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"mime/multipart"
 	"net/http"
 	"net/url"
@@ -46,11 +47,6 @@ func (b *Bot) Upload(ctx context.Context, kind, name string, src io.Reader, size
 	if src == nil || size <= 0 || name == "" || strings.ContainsAny(name, "\r\n/\\") {
 		return Attachment{}, errors.New("maxibot: invalid upload source or filename")
 	}
-	dest, err := b.CreateUpload(ctx, kind)
-	if err != nil {
-		return Attachment{}, err
-	}
-
 	// Only buffer the multipart envelope, even for large files.
 	var envelope bytes.Buffer
 	writer := multipart.NewWriter(&envelope)
@@ -62,6 +58,14 @@ func (b *Bot) Upload(ctx context.Context, kind, name string, src io.Reader, size
 		return Attachment{}, err
 	}
 	data := envelope.Bytes()
+	if size > math.MaxInt64-int64(len(data)) {
+		return Attachment{}, errors.New("maxibot: upload size exceeds HTTP content length")
+	}
+	dest, err := b.CreateUpload(ctx, kind)
+	if err != nil {
+		return Attachment{}, err
+	}
+
 	body := io.MultiReader(bytes.NewReader(data[:split]), io.LimitReader(src, size), bytes.NewReader(data[split:]))
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, dest.URL, body)
 	if err != nil {

@@ -4,7 +4,7 @@
 
 ## Первый тест
 
-Сохраните [пример](example_test.go) в файле `profile_test.go`. Если у вашего приложения другое имя пакета, замените первую строку. Установите библиотеку командой `go get github.com/nullphosphor/maxibot@v0.13.0` и выполните `go test -v .`.
+Сохраните [пример](example_test.go) в файле `profile_test.go`. Если у вашего приложения другое имя пакета, замените первую строку. Установите библиотеку командой `go get github.com/nullphosphor/maxibot@v1.0.0` и выполните `go test -v .`.
 
 ~~~go
 package maxibottest_test

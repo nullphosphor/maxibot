@@ -104,6 +104,6 @@ go test -v ./examples/showcase -run '^TestOffline'
 
 ## Проект
 
-До v1.0 публичный API может меняться. Для обновления проверьте [историю версий](CHANGELOG.md).
+В ветке 1.x сохраняем совместимость публичного Go API. [Релиз v1.0.0 и ограничения](RELEASE.ru.md) · [История версий](CHANGELOG.md)
 
 [Как предложить изменение](CONTRIBUTING.md) · [Безопасность](SECURITY.md) · [MIT License](LICENSE) · [Документация MAX](https://dev.max.ru/docs-api/)
