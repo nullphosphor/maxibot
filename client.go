@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 var errEmptyResponse = fmt.Errorf("maxibot: empty response: %w", io.EOF)
@@ -23,6 +24,23 @@ func (b *Bot) request(
 }
 
 func (b *Bot) requestWithKey(ctx context.Context, method, endpoint string, query url.Values, body, result any, key string) error {
+	var waits []time.Duration
+	if endpoint != "/updates" {
+		waits = b.retryPolicy().RateLimit
+	}
+	for attempt := 0; ; attempt++ {
+		err := b.requestOnce(ctx, method, endpoint, query, body, result, key)
+		api, ok := err.(*Error)
+		if !ok || api.StatusCode != http.StatusTooManyRequests {
+			return err
+		}
+		if err := waitRetry(ctx, waits, attempt, err); err != nil {
+			return err
+		}
+	}
+}
+
+func (b *Bot) requestOnce(ctx context.Context, method, endpoint string, query url.Values, body, result any, key string) error {
 	var reader io.Reader
 	if body != nil {
 		data, err := json.Marshal(body)

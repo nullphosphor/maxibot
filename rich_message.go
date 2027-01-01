@@ -5,7 +5,6 @@ import (
 	"html"
 	"io"
 	"strconv"
-	"time"
 	"unicode/utf8"
 )
 
@@ -87,7 +86,7 @@ func (c Context) SendMedia(caption string, attachments ...Attachment) error {
 }
 
 // SendUpload streams a file to MAX and sends the resulting attachment.
-// Only attachment.not.ready triggers retries, reusing the uploaded token.
+// By default only attachment.not.ready triggers retries, reusing the uploaded token.
 // The caller owns src. Use Bot.Upload for access to the reusable token.
 func (c Context) SendUpload(kind, name string, src io.Reader, size int64, caption string) error {
 	if _, err := c.destination(); err != nil {
@@ -100,16 +99,15 @@ func (c Context) SendUpload(kind, name string, src io.Reader, size int64, captio
 	if err != nil {
 		return err
 	}
+	waits := c.bot.retryPolicy().Upload
 	for attempt := 0; ; attempt++ {
 		err = c.SendMedia(caption, media)
 		var apiErr *Error
-		if attempt >= 3 || !errors.As(err, &apiErr) || apiErr.Code != "attachment.not.ready" {
+		if !errors.As(err, &apiErr) || apiErr.StatusCode >= 500 || apiErr.Code != "attachment.not.ready" {
 			return err
 		}
-		select {
-		case <-c.ctx.Done():
-			return c.ctx.Err()
-		case <-time.After(time.Second << attempt):
+		if err := waitRetry(c.ctx, waits, attempt, err); err != nil {
+			return err
 		}
 	}
 }

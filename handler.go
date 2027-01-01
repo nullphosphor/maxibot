@@ -85,8 +85,31 @@ const (
 
 // Dispatch runs at most one handler. Specific commands and callbacks take
 // precedence over On. New messages from bots are ignored to prevent loops.
-func (b *Bot) Dispatch(ctx context.Context, update Update) error {
+// Panics in this goroutine become ErrHandlerPanic. OnError observes failures.
+func (b *Bot) Dispatch(ctx context.Context, update Update) (err error) {
 	c := b.NewContext(ctx, update)
+	hooks := b.currentHooks()
+	defer func() {
+		if recover() != nil {
+			err = ErrHandlerPanic
+		}
+		if err != nil && hooks.report != nil {
+			defer func() {
+				if recover() != nil {
+					err = errors.Join(err, ErrHandlerPanic)
+				}
+			}()
+			hooks.report(c, err)
+		}
+	}()
+	if hooks.before != nil {
+		return hooks.before(c)
+	}
+	return b.dispatch(c)
+}
+
+func (b *Bot) dispatch(c Context) error {
+	ctx, update := c.ctx, c.update
 	var match route
 	switch update.UpdateType {
 	case CommentCreated, CommentEdited:
