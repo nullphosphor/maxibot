@@ -28,10 +28,11 @@ type Chat struct {
 	PinnedMessage     *Message         `json:"pinned_message"`
 }
 
-// ChatIcon accepts a URL or an existing image token.
+// ChatIcon accepts a URL, an existing image token or an upload photo map.
 type ChatIcon struct {
-	URL   string `json:"url,omitempty"`
-	Token string `json:"token,omitempty"`
+	Photos Photos `json:"photos,omitempty"`
+	URL    string `json:"url,omitempty"`
+	Token  string `json:"token,omitempty"`
 }
 
 // ChatPatch changes only supplied fields. An empty description clears it.
@@ -72,8 +73,14 @@ func (b *Bot) EditChat(ctx context.Context, id int64, p ChatPatch) (*Chat, error
 	if p.Description != nil && utf8.RuneCountInString(*p.Description) > 16000 {
 		return nil, errors.New("maxibot: chat description exceeds 16000 characters")
 	}
-	if p.Icon != nil && (p.Icon.Token == "") == (p.Icon.URL == "") {
-		return nil, errors.New("maxibot: provide one icon URL or token")
+	if p.Icon != nil {
+		if p.Icon.Photos != nil {
+			if p.Icon.Token != "" || p.Icon.URL != "" || !p.Icon.Photos.valid() {
+				return nil, errors.New("maxibot: invalid icon photos")
+			}
+		} else if (p.Icon.Token == "") == (p.Icon.URL == "") {
+			return nil, errors.New("maxibot: provide one icon URL or token or photo map")
+		}
 	}
 	if p.Pin != nil && *p.Pin == "" {
 		return nil, errors.New("maxibot: use UnpinMessage to clear the pin")

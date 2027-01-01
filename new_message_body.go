@@ -53,6 +53,7 @@ func (m NewMessageBody) Validate() error {
 	}
 	keyboard := false
 	contacts := 0
+	files := 0
 	for _, a := range m.Attachments {
 		switch a.Type {
 		case "inline_keyboard":
@@ -64,6 +65,8 @@ func (m NewMessageBody) Validate() error {
 			if _, _, ok := a.Coordinates(); !ok {
 				return errors.New("maxibot: invalid location")
 			}
+		case "file":
+			files++
 		case "contact":
 			contacts++
 		case "sticker":
@@ -71,6 +74,9 @@ func (m NewMessageBody) Validate() error {
 				return errors.New("maxibot: sticker must be the only attachment")
 			}
 		}
+	}
+	if files > 0 && (files != 1 || len(m.Attachments) > 2 || len(m.Attachments) == 2 && !keyboard) {
+		return errors.New("maxibot: send one file with at most one keyboard")
 	}
 	if contacts > 0 && (contacts != 1 || len(m.Attachments) > 2 || len(m.Attachments) == 2 && !keyboard) {
 		return errors.New("maxibot: send one contact with at most one keyboard")

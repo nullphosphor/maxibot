@@ -1,4 +1,4 @@
-# MAX Bot API · maxibot v0.5.0
+# MAX Bot API · maxibot v0.7.0
 
 This index maps the 38 HTTP operations listed in the MAX reference at release time to Go methods. It records implementation coverage. Live verification requires a MAX bot.
 
@@ -30,7 +30,7 @@ This index maps the 38 HTTP operations listed in the MAX reference at release ti
 | [`PUT /messages`](https://dev.max.ru/docs-api/methods/PUT/messages/) | [`EditMessage`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.EditMessage) |
 | [`DELETE /messages`](https://dev.max.ru/docs-api/methods/DELETE/messages/) | [`DeleteMessage`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.DeleteMessage) |
 | [`POST /answers`](https://dev.max.ru/docs-api/methods/POST/answers/) | [`AnswerCallback`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.AnswerCallback) |
-| [`POST /uploads`](https://dev.max.ru/docs-api/methods/POST/uploads/) | [`Upload`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.Upload) |
+| [`POST /uploads`](https://dev.max.ru/docs-api/methods/POST/uploads/) | [`Upload`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.Upload), [`CreateUpload`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.CreateUpload) |
 | [`GET /videos/{videoToken}`](https://dev.max.ru/docs-api/methods/GET/videos/-videoToken-/) | [`GetVideo`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.GetVideo) |
 | [`GET /messages/{messageId}/comments`](https://dev.max.ru/docs-api/methods/GET/messages/-messageId-/comments/) | [`GetComments`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.GetComments) |
 | [`GET /messages/{messageId}/comments/{commentId}`](https://dev.max.ru/docs-api/methods/GET/messages/-messageId-/comments/-commentId-/) | [`GetComment`](https://pkg.go.dev/github.com/nullphosphor/maxibot#Bot.GetComment) |

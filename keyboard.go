@@ -72,7 +72,7 @@ func (b Button) validate() error {
 			return errors.New("missing payload")
 		}
 	case "open_app":
-		if b.WebApp == "" && b.ContactID == 0 {
+		if b.WebApp == "" && b.ContactID <= 0 {
 			return errors.New("missing mini app")
 		}
 	case "message", "request_contact", "request_geo_location":
@@ -80,4 +80,15 @@ func (b Button) validate() error {
 		return errors.New("unsupported button type")
 	}
 	return nil
+}
+
+// AppButtonByID opens a mini app by the numeric ID of its bot.
+func AppButtonByID(text string, botID int64, payload string) Button {
+	return Button{Type: "open_app", Text: text, ContactID: botID, Payload: payload}
+}
+
+// QuickLocationButton requests the quick location mode without a confirmation dialog.
+func QuickLocationButton(text string) Button {
+	quick := true
+	return Button{Type: "request_geo_location", Text: text, Quick: &quick}
 }

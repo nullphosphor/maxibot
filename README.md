@@ -169,3 +169,10 @@ go vet ./...
 
 - [MAX API](https://dev.max.ru/docs-api)
 - [Go package documentation](https://pkg.go.dev/github.com/nullphosphor/maxibot)
+## v0.7.0
+
+Use keyed literals for User, Attachment, ChatIcon and MediaPayload. A file can only be paired with one keyboard. CreateUpload exposes temporary upload targets for custom clients. Upload sends a single multipart request without automatic resume.
+
+StartWithOptions and UpdatesWithOptions accept PollOptions with filters and a starting marker. SaveMarker runs after each fully processed page with a changed marker. Make handlers idempotent because an interrupted page can be replayed.
+
+BotLink, AppLink and ShareLink build [MAX links](https://dev.max.ru/help/deeplinks/). On the server, call `miniapp.Validate(initData, token, 5*time.Minute)` from `github.com/nullphosphor/maxibot/miniapp` to verify [WebAppData](https://dev.max.ru/docs/webapps/validation/). Enforce replay protection separately. VerifyContact checks the exact vCard bytes against a hex signature. It does not authenticate other contact fields.
