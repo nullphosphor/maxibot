@@ -36,6 +36,12 @@ func register(bot *maxi.Bot, app string) error {
 		bot.On(maxi.BotStarted, menu),
 		bot.Handle("/admin", admin),
 		private.Handle("/cancel", menu),
+		private.HandleForm("/plan", studyPlan()),
+		private.OnMessage(maxi.TextIs("Привет", "Здравствуй"), func(c maxi.Context) error {
+			return c.Send("Привет! Кнопка отправки сообщения работает.")
+		}),
+		private.OnMessage(maxi.HasAttachment("contact"), func(c maxi.Context) error { return c.Send("Контакт получен.") }),
+		private.OnMessage(maxi.HasAttachment("location"), func(c maxi.Context) error { return c.Send("Геопозиция получена.") }),
 		private.OnState("topic", topic),
 		private.OnState("confirm", confirm),
 		private.OnCallback("ping", func(c maxi.Context) error { return c.Answer("Понг!") }),
@@ -46,7 +52,7 @@ func register(bot *maxi.Bot, app string) error {
 			if name, ok := strings.CutPrefix(c.Text(), `\/`); ok && actions[name] != nil {
 				return actions[name](c)
 			}
-			return received(c)
+			return c.Send("Выберите команду через /start.")
 		}),
 	)
 }

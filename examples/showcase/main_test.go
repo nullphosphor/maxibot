@@ -86,6 +86,14 @@ func TestShowcase(t *testing.T) {
 		require.NoError(t, bot.Dispatch(t.Context(), maxi.Update{UpdateType: maxi.MessageCreated, Message: msg}))
 		require.Contains(t, last, want)
 	}
+	send("/plan", "изучать")
+	send("Привет", "Сколько минут")
+	send("0", "до 180")
+	send("15", "Привет, каждый день по 15")
+	send(" привет ", "Кнопка отправки")
+	send("/plan", "изучать")
+	send("/cancel", "Выберите")
+	send("15", "/start")
 	send("/start", "Выберите")
 	menuRows := rows
 	click := func(button maxi.Button, want string) {
