@@ -6,7 +6,7 @@
 [![Release](https://img.shields.io/github/v/release/nullphosphor/maxibot?color=5755cf)](https://github.com/nullphosphor/maxibot/releases)
 [![MIT](https://img.shields.io/badge/license-MIT-13866f)](LICENSE)
 
-[Русский](README.md) · [Developer guide](docs/guide.md) · [Examples](examples/) · [API index](API.md) · [Changelog](CHANGELOG.md)
+[Home](README.md) · [Русский](QUICKSTART.ru.md) · [Developer guide](docs/guide.md) · [Examples](examples/) · [API index](API.md) · [Changelog](CHANGELOG.md)
 
 **maxibot** is a Go framework for bots on MAX Messenger. Route commands, build keyboards, collect answers in multi-step forms and test conversations offline. The core package uses only the Go standard library.
 
@@ -22,7 +22,7 @@ go mod init example.com/mybot
 go get github.com/nullphosphor/maxibot@latest
 ```
 
-Save [this example](examples/quickstart/main.go) as `main.go`. It answers /start in Russian and replies to /ping with pong.
+Save [this example](examples/quickstart/main.go) as `main.go`. It replies to /ping with pong.
 
 ```go
 package main
@@ -36,7 +36,7 @@ import (
 
 func main() {
 	if err := maxi.RunToken(os.Getenv("MAX_BOT_TOKEN"), maxi.Commands{
-		"/start": func(c maxi.Context) error { return c.Send("Привет! Отправьте /ping.") },
+		"/start": func(c maxi.Context) error { return c.Send("Send /ping.") },
 		"/ping":  func(c maxi.Context) error { return c.Send("pong") },
 	}); err != nil {
 		log.Fatal(err)
