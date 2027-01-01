@@ -1,74 +1,15 @@
-# maxibot
+# maxibot · Руководство разработчика
 
-[Параллельный опрос, остановка и повторы](RELIABILITY.ru.md) · [Пример с воркерами](examples/workers/main.go)
+[Быстрый старт](README.md) · [Примеры](examples/) · [Методы API](API.md) · [English](docs/guide.md)
 
-[Тестовый бот с меню и медиа](examples/showcase/)
-
-[Возможности и ограничения v0.7.0](STATUS.ru.md) · [Методы MAX](API.md)
-
-Библиотека для ботов MAX на Go 1.25+. Основной пакет использует только стандартную библиотеку Go. Дополнительный пакет redisstore зависит от go-redis.
-
-## Проверка без токена
-
-[Пакет maxibottest](maxibottest/) позволяет проверить обработчики в памяти. Для существующего бота с зарегистрированными маршрутами используйте следующий сценарий в тесте Go.
-
-~~~go
-test := maxibottest.New(t, bot)
-test.Send("/start")
-test.ExpectText("Привет!")
-test.Click("Профиль")
-test.ExpectText("Ваш профиль")
-~~~
-
-[Полный пример с регистрацией команд](maxibottest/example_test.go) · [Офлайн-проверка /plan](examples/showcase/offline_test.go)
-
-## Первый запуск
-
-Получите токен на [платформе MAX](https://dev.max.ru/). Для запуска через Long Polling отключите вебхуки этого бота. В Bash введите токен скрыто.
-
-~~~bash
-git clone https://github.com/nullphosphor/maxibot.git
-cd maxibot
-read -rs -p 'MAX token: ' MAX_BOT_TOKEN
-export MAX_BOT_TOKEN
-go run ./examples/menu
-~~~
-
-Откройте диалог с ботом. Напишите `/start`, нажмите «Проверить связь» и отправьте `/echo привет`. Бот покажет уведомление и отправит ответ с цитатой. Для остановки нажмите Ctrl+C. Примеры читают переменные окружения. Только showcase дополнительно читает .env. Если система не доверяет сертификату MAX, см. [настройку TLS](#диагностика-сети-и-tls).
-
-## Подключение к своему проекту
-
-~~~bash
-go mod init example.com/mybot
-go get github.com/nullphosphor/maxibot
-~~~
-
-Сохраните код в main.go и запустите `go run .` с заданным MAX_BOT_TOKEN.
-
-~~~go
-package main
-
-import (
-	"context"
-	maxi "github.com/nullphosphor/maxibot"
-	"log"
-	"os"
-	"os/signal"
-)
-
-func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
-	if err := maxi.Run(ctx, maxi.Commands{
-		"/start": func(c maxi.Context) error { return c.Send("Привет! Отправьте /ping.") },
-		"/ping":  func(c maxi.Context) error { return c.Send("pong") },
-	}); err != nil {
-		log.Fatal(err)
-	}
-}
-~~~
-
-[Готовый пример](examples/quickstart/main.go) отвечает на /start и /ping. Для более сложных сценариев используйте `bot, err := maxi.NewFromEnv()` и регистрируйте middleware, события и команды. Для собственных настроек HTTP и хранилища используйте NewBot. [Изменения v0.8.0 и результаты замеров](RELEASE.ru.md).
+| Задача | Раздел |
+| --- | --- |
+| Настроить маршруты | [Выбор обработчика](#выбор-обработчика) · [Кнопки с параметрами](#кнопки-с-параметрами) |
+| Собрать сценарий | [Формы](#пошаговая-форма) · [Состояния](#пошаговые-диалоги) · [Redis](#redis) |
+| Работать с сообщениями | [Оформление](#оформление-сообщений-и-кнопки) · [Вложения](#вложения-и-сообщения) · [Файлы](#отправка-файлов) |
+| Управлять чатами | [Участники](#чаты-и-участники) · [Комментарии](#комментарии) · [Напоминания](#напоминания) |
+| Развернуть бота | [TLS](#диагностика-сети-и-tls) · [Вебхуки](#вебхуки) · [Воркеры и повторы](RELIABILITY.ru.md) |
+| Проверить код | [Офлайн-тесты](maxibottest/) · [Подключение к MAX](#как-проверить-подключение) |
 
 ## Клавиатуры, фильтры и формы
 
@@ -171,7 +112,7 @@ Upload принимает image, file, video и audio. Для больших ф�
 
 Обработчики могут выполняться параллельно. Защитите общее состояние и учитывайте повторную доставку. Лимит тела запроса составляет 1 МиБ. При ошибке обработчика сервер отвечает HTTP 500. Подробности ошибок логируйте в middleware без токенов и содержимого личных сообщений.
 
-[Документация API MAX](https://dev.max.ru/docs-api) · [Настройка TLS](README.md#tls-certificates) · [Все примеры](examples)
+[Документация API MAX](https://dev.max.ru/docs-api) · [Настройка TLS](#диагностика-сети-и-tls) · [Все примеры](examples)
 
 ## Пошаговые диалоги
 
@@ -272,7 +213,7 @@ func unpin(c maxi.Context) error {
 
 ## Оформление сообщений и кнопки
 
-[Пример с меню и отправкой файла](examples/rich/main.go) запускается через `go run ./examples/rich` с MAX_BOT_TOKEN и отключёнными вебхуками. В диалоге отправьте /start, затем выберите /help или /file. Команда /file загружает в MAX текстовый файл, созданный в памяти.
+[Пример с меню и отправкой файла](examples/rich/main.go) запускается через `go run ./examples/rich` с MAX_BOT_TOKEN и отключёнными вебхуками. В диалоге отправьте /start, затем нажмите «Помощь» или «Файл». Команда /file загружает в MAX текстовый файл, созданный в памяти.
 
 ~~~go
 func welcome(c maxi.Context) error {

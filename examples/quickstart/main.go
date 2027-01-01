@@ -2,10 +2,11 @@ package main
 
 import (
 	"context"
-	maxi "github.com/nullphosphor/maxibot"
 	"log"
 	"os"
 	"os/signal"
+
+	maxi "github.com/nullphosphor/maxibot"
 )
 
 func main() {

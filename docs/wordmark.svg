@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="216" viewBox="0 0 1060 216" role="img" aria-labelledby="title">
+  <title id="title">maxibot — /ping → pong</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".35">
+      <stop stop-color="#101a38"/>
+      <stop offset="1" stop-color="#20316a"/>
+    </linearGradient>
+    <linearGradient id="bubble" x2=".95" y2="1">
+      <stop stop-color="#7dfff3"/>
+      <stop offset="1" stop-color="#46b5ff"/>
+    </linearGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="5" r="1.25" fill="#bacdff" opacity=".25"/>
+    </pattern>
+  </defs>
+  <rect width="1060" height="216" rx="26" fill="url(#bg)"/>
+  <path fill="url(#dots)" d="M605 0h429q26 0 26 26v164q0 26-26 26H605z"/>
+  <path d="M54 82q0-33 33-33h60q33 0 33 33v42q0 33-33 33h-43l-35 21 4-24q-19-8-19-30z" fill="url(#bubble)"/>
+  <path d="m91 85 17 17-17 17m28 0h25" fill="none" stroke="#10244a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="215" y="139" fill="#fff" font-family="DejaVu Sans,Arial,sans-serif" font-weight="700" font-size="88" letter-spacing="-4">maxi<tspan fill="#7ee8fa">bot</tspan></text>
+  <path d="M811 39h155q24 0 24 24v18l10 14H811a24 24 0 0 1-24-24v-8a24 24 0 0 1 24-24" fill="#6376f4"/>
+  <path d="M706 118h128a24 24 0 0 1 24 24v8a24 24 0 0 1-24 24H672l10-14v-18q0-24 24-24" fill="#e5f9ff"/>
+  <g font-family="DejaVu Sans Mono,monospace" font-size="27" font-weight="bold">
+    <text x="819" y="76" fill="white">/ping</text>
+    <text x="711" y="155" fill="#17244c">pong</text>
+  </g>
+  <path d="m937 68 5 5 10-13m-2 12 10-12" fill="none" stroke="#e1eaff" stroke-width="2.7" stroke-linecap="round"/>
+  <circle cx="815" cy="146" r="5" fill="#16ac98"/>
+</svg>
