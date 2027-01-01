@@ -38,7 +38,7 @@ func navigate(c maxi.Context) error {
 }
 
 func main() {
-	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	bot, err := maxi.NewFromEnv()
 	check(err)
 	private := bot.Group(maxi.Only(maxi.Private))
 	check(private.Handle("/pages", func(c maxi.Context) error {

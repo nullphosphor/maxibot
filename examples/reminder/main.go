@@ -13,7 +13,7 @@ import (
 )
 
 func main() {
-	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	bot, err := maxi.NewFromEnv()
 	if err != nil {
 		log.Fatal(err)
 	}

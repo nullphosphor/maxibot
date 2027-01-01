@@ -21,16 +21,9 @@ func main() {
 }
 
 func run() error {
-	client := &http.Client{Timeout: 15 * time.Second}
-	if path := os.Getenv("MAX_CA_FILE"); path != "" {
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		client, err = maxi.NewMAXHTTPClient(data)
-		if err != nil {
-			return err
-		}
+	client, err := maxi.HTTPClientFromEnv()
+	if err != nil {
+		return err
 	}
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
@@ -43,7 +36,7 @@ func run() error {
 	if err != nil {
 		var unknown x509.UnknownAuthorityError
 		if errors.As(err, &unknown) {
-			return errors.New("TLS issuer not trusted. Check the certificate chain and MAX_CA_FILE.")
+			return errors.New("TLS issuer not trusted. Check the certificate chain. For MAX try MAX_USE_BUNDLED_CA=1.")
 		}
 		return err
 	}

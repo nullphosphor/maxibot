@@ -91,12 +91,12 @@ func TestConcurrentDialog(t *testing.T) {
 func TestDialogWaitCancellation(t *testing.T) {
 	var locks dialogLocks
 	key := StateKey{1, 1}
-	unlock, err := locks.acquire(t.Context(), key)
+	slot, err := locks.acquire(t.Context(), key)
 	require.NoError(t, err)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	_, err = locks.acquire(ctx, key)
 	require.ErrorIs(t, err, context.Canceled)
-	unlock()
+	locks.unlock(key, slot)
 	assert.Empty(t, locks.active)
 }

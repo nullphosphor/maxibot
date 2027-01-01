@@ -4,7 +4,7 @@
 
 [Возможности и ограничения v0.7.0](STATUS.ru.md) · [Методы MAX](API.md)
 
-Библиотека для ботов MAX на Go 1.25+. Во время работы использует только стандартную библиотеку Go.
+Библиотека для ботов MAX на Go 1.25+. Основной пакет использует только стандартную библиотеку Go. Дополнительный пакет redisstore зависит от go-redis.
 
 ## Первый запуск
 
@@ -18,7 +18,7 @@ export MAX_BOT_TOKEN
 go run ./examples/menu
 ~~~
 
-Откройте диалог с ботом. Напишите `/start`, нажмите «Проверить связь» и отправьте `/echo привет`. Бот покажет уведомление и отправит ответ с цитатой. Для остановки нажмите Ctrl+C. Примеры читают переменные окружения напрямую. Файл .env автоматически не загружается.
+Откройте диалог с ботом. Напишите `/start`, нажмите «Проверить связь» и отправьте `/echo привет`. Бот покажет уведомление и отправит ответ с цитатой. Для остановки нажмите Ctrl+C. Примеры читают переменные окружения. Только showcase дополнительно читает .env. Если система не доверяет сертификату MAX, см. [настройку TLS](#диагностика-сети-и-tls).
 
 ## Подключение к своему проекту
 
@@ -33,31 +33,26 @@ go get github.com/nullphosphor/maxibot
 package main
 
 import (
-    "context"
-    "log"
-    "os"
-    "os/signal"
-
-    maxi "github.com/nullphosphor/maxibot"
+	"context"
+	maxi "github.com/nullphosphor/maxibot"
+	"log"
+	"os"
+	"os/signal"
 )
 
 func main() {
-    bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
-    if err != nil {
-        log.Fatal(err)
-    }
-    if err := bot.Handle("/ping", func(c maxi.Context) error {
-        return c.Send("pong")
-    }); err != nil {
-        log.Fatal(err)
-    }
-    ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-    defer stop()
-    if err := bot.Start(ctx); err != nil {
-        log.Fatal(err)
-    }
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	if err := maxi.Run(ctx, maxi.Commands{
+		"/start": func(c maxi.Context) error { return c.Send("Привет! Отправьте /ping.") },
+		"/ping":  func(c maxi.Context) error { return c.Send("pong") },
+	}); err != nil {
+		log.Fatal(err)
+	}
 }
 ~~~
+
+[Готовый пример](examples/quickstart/main.go) отвечает на /start и /ping. Для более сложных сценариев используйте `bot, err := maxi.NewFromEnv()` и регистрируйте middleware, события и команды. Для собственных настроек HTTP и хранилища используйте NewBot. [Изменения v0.8.0 и результаты замеров](RELEASE.ru.md).
 
 ## Выбор обработчика
 
@@ -286,7 +281,15 @@ MAX принимает время в пределах следующих 365 д�
 
 В каталоге проекта выполните `go run ./examples/diagnose`. Проверка обращается к GET /me без токена, не читает сообщения и не меняет подписки. Ожидаемый ответ — HTTP 401. Он подтверждает доступность маршрута без проверки конкретного бота.
 
-Если система не доверяет центру сертификации, скачайте [официальный корневой сертификат](https://www.gosuslugi.ru/crt) и повторите проверку.
+При ошибке неизвестного издателя проверьте цепочку сертификатов. Если вам нужен Russian Trusted Root CA, включите встроенную копию только для клиента MAX. В том же терминале выполните
+
+~~~bash
+unset MAX_CA_FILE
+export MAX_USE_BUNDLED_CA=1
+go run ./examples/diagnose
+~~~
+
+Вместо встроенной копии можно использовать файл. Сначала выполните `unset MAX_USE_BUNDLED_CA`, затем скачайте [официальный корневой сертификат](https://www.gosuslugi.ru/crt) и повторите проверку.
 
 ~~~bash
 curl -fsSL --proto '=https' https://gu-st.ru/content/lending/russian_trusted_root_ca_pem.crt -o root.crt
@@ -308,7 +311,7 @@ bot, err := maxi.NewBot(maxi.Settings{
 if err != nil { log.Fatal(err) }
 ~~~
 
-NewMAXHTTPClient сверяет SHA-256 первого сертификата PEM с отпечатком Russian Trusted Root CA выпуска 2022 года. Дополнительные сертификаты из файла не импортируются. Системное хранилище остаётся без изменений. При замене корневого сертификата проверьте актуальную версию библиотеки. Переменную MAX_CA_FILE читают примеры diagnose, showcase и интеграционные тесты. NewBot сам не читает файлы.
+NewMAXHTTPClient сверяет SHA-256 первого сертификата PEM с отпечатком Russian Trusted Root CA выпуска 2022 года. Дополнительные сертификаты из файла не импортируются. Системное хранилище остаётся без изменений. При замене корневого сертификата проверьте актуальную версию библиотеки. Оба варианта поддерживают Run, NewFromEnv, HTTPClientFromEnv, примеры и интеграционные тесты. NewBot сам не читает файлы.
 
 Если прокси сам устанавливает TLS-соединение с MAX, сертификат на машине приложения не меняет доверие прокси. При HTTP 503 проверьте `errors.Is(err, maxi.ErrServiceUnavailable)`. Для известного ответа шлюза об обрыве до получения заголовков также сработает `errors.Is(err, maxi.ErrUpstreamConnection)`. Точная причина обрыва устанавливается по журналам шлюза. Произвольный текст ответа прокси в ошибку не попадает.
 

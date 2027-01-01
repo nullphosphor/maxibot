@@ -4,14 +4,13 @@ import (
 	"context"
 	"fmt"
 	"log"
-	"os"
 	"time"
 
 	maxi "github.com/nullphosphor/maxibot"
 )
 
 func main() {
-	bot, err := maxi.NewBot(maxi.Settings{Token: os.Getenv("MAX_BOT_TOKEN")})
+	bot, err := maxi.NewFromEnv()
 	if err != nil {
 		log.Fatal(err)
 	}

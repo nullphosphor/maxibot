@@ -16,31 +16,44 @@ type dialogLock struct {
 	refs     int
 }
 
-func (d *dialogLocks) acquire(ctx context.Context, key StateKey) (func(), error) {
+// Only idle slots with no owners or waiters go back into the pool.
+// Slots retain neither a user ID nor a reference to a Bot.
+var idleDialogs = sync.Pool{New: func() any {
+	return &dialogLock{occupied: make(chan struct{}, 1)}
+}}
+
+func (d *dialogLocks) acquire(ctx context.Context, key StateKey) (*dialogLock, error) {
 	d.mu.Lock()
 	if d.active == nil {
 		d.active = make(map[StateKey]*dialogLock)
 	}
 	l := d.active[key]
 	if l == nil {
-		l = &dialogLock{occupied: make(chan struct{}, 1)}
+		l = idleDialogs.Get().(*dialogLock)
 		d.active[key] = l
 	}
 	l.refs++
 	d.mu.Unlock()
-	release := func() {
-		d.mu.Lock()
-		l.refs--
-		if l.refs == 0 {
-			delete(d.active, key)
-		}
-		d.mu.Unlock()
-	}
 	select {
 	case l.occupied <- struct{}{}:
-		return func() { <-l.occupied; release() }, nil
+		return l, nil
 	case <-ctx.Done():
-		release()
+		d.drop(key, l)
 		return nil, ctx.Err()
 	}
+}
+
+func (d *dialogLocks) unlock(key StateKey, l *dialogLock) {
+	<-l.occupied
+	d.drop(key, l)
+}
+
+func (d *dialogLocks) drop(key StateKey, l *dialogLock) {
+	d.mu.Lock()
+	l.refs--
+	if l.refs == 0 {
+		delete(d.active, key)
+		idleDialogs.Put(l)
+	}
+	d.mu.Unlock()
 }

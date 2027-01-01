@@ -115,16 +115,19 @@ func (b *Bot) Dispatch(ctx context.Context, update Update) error {
 			}
 		}
 	}
-	fallback := b.handlers[route{"event", update.UpdateType}]
+	var fallback HandlerFunc
+	if handler == nil {
+		fallback = b.handlers[route{"event", update.UpdateType}]
+	}
 	states := b.hasStates
 	b.handlersMu.RUnlock()
 	if states {
 		if key, err := c.stateKey(); err == nil {
-			unlock, err := b.dialogs.acquire(ctx, key)
+			slot, err := b.dialogs.acquire(ctx, key)
 			if err != nil {
 				return err
 			}
-			defer unlock()
+			defer b.dialogs.unlock(key, slot)
 			if err := ctx.Err(); err != nil {
 				return err
 			}

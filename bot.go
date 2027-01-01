@@ -31,7 +31,7 @@ type Bot struct {
 func NewBot(pref Settings) (*Bot, error) {
 	pref.Token = strings.TrimSpace(pref.Token)
 	if pref.Token == "" {
-		return nil, errors.New("maxibot: bot token is required")
+		return nil, ErrMissingToken
 	}
 
 	client := pref.Client

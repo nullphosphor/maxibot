@@ -54,6 +54,8 @@ func (e *Error) Is(target error) bool {
 }
 
 var (
+	// ErrMissingToken means no nonblank token was configured.
+	ErrMissingToken       = errors.New("maxibot: bot token is required")
 	ErrBadRequest         = newError(http.StatusBadRequest)
 	ErrUnauthorized       = newError(http.StatusUnauthorized)
 	ErrForbidden          = newError(http.StatusForbidden)

@@ -27,15 +27,9 @@ func main() {
 		log.Fatal(err)
 	}
 	settings := maxi.Settings{Token: token, Store: maxi.NewMemoryStore(10 * time.Minute)}
-	if path := os.Getenv("MAX_CA_FILE"); path != "" {
-		pem, err := os.ReadFile(path)
-		if err != nil {
-			log.Fatal("Не удалось прочитать сертификат MAX_CA_FILE")
-		}
-		settings.Client, err = maxi.NewMAXHTTPClient(pem)
-		if err != nil {
-			log.Fatal(err)
-		}
+	settings.Client, err = maxi.HTTPClientFromEnv()
+	if err != nil {
+		log.Fatal(err)
 	}
 	if raw := os.Getenv("MAX_REDIS_URL"); raw != "" {
 		client, err := configureRedis(&settings, raw, os.Getenv("MAX_REDIS_PREFIX"))
@@ -102,7 +96,7 @@ func diagnosis(err error) string {
 		}
 		return detail
 	case errors.As(err, &unknown):
-		return "TLS — неизвестный центр сертификации. Проверьте цепочку сертификатов и MAX_CA_FILE"
+		return "TLS — неизвестный центр сертификации. Проверьте цепочку сертификатов. Для MAX используйте MAX_USE_BUNDLED_CA=1 или MAX_CA_FILE"
 	case errors.As(err, &hostname):
 		return "TLS — имя сервера не совпадает с сертификатом"
 	case errors.As(err, &invalid) && invalid.Reason == x509.Expired:

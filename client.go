@@ -58,7 +58,7 @@ func (b *Bot) requestWithKey(ctx context.Context, method, endpoint string, query
 
 	resp, err := b.client.Do(req)
 	if err != nil {
-		return fmt.Errorf("maxibot: execute request: %w", err)
+		return &TransportError{Method: method, cause: err}
 	}
 	defer resp.Body.Close()
 
