@@ -2,6 +2,11 @@
 
 [Releases](https://github.com/nullphosphor/maxibot/releases) · [Upgrade guide](docs/guide.md) · [Руководство](README.ru.md)
 
+## [v0.14.0](https://github.com/nullphosphor/maxibot/compare/v0.13.0...v0.14.0)
+
+- Start a command bot with `maxi.RunToken(token, commands)`. For custom handlers use `maxi.New(token)` and `bot.Run()`.
+- Both entry points handle Ctrl+C and SIGTERM. Existing context-based APIs remain available.
+
 ## [v0.13.0](https://github.com/nullphosphor/maxibot/compare/v0.12.0...v0.13.0)
 
 - Added optional per-bot API pacing and bounded duplicate suppression for new messages and callbacks.

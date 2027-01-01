@@ -122,3 +122,35 @@ func TestCommandPolling(t *testing.T) {
 	}}))
 	require.Equal(t, 1, calls)
 }
+
+func TestNewAndRun(t *testing.T) {
+	t.Setenv("MAX_CA_FILE", "")
+	t.Setenv("MAX_USE_BUNDLED_CA", "")
+	t.Setenv("MAX_BOT_TOKEN", "other")
+	_, err := New(" ")
+	require.ErrorIs(t, err, ErrMissingToken)
+	b, err := New(" explicit ")
+	require.NoError(t, err)
+	require.Equal(t, "explicit", b.token)
+	b.client.Transport = pollTransport(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Query().Get("marker") == "1" {
+			return pollResponse(401, "{}")
+		}
+		require.Equal(t, "explicit", r.Header.Get("Authorization"))
+		return pollResponse(200, `{"updates":[{"update_type":"message_created","message":{"sender":{"user_id":1},"body":{"text":"/start"}}}],"marker":1}`)
+	})
+	stop := errors.New("handler stopped")
+	require.NoError(t, b.Handle("/start", func(Context) error { return stop }))
+	require.ErrorIs(t, b.Run(), stop)
+	t.Setenv("MAX_USE_BUNDLED_CA", "invalid")
+	_, err = New("explicit")
+	require.ErrorContains(t, err, "MAX_USE_BUNDLED_CA")
+}
+
+func TestRunTokenValidation(t *testing.T) {
+	t.Setenv("MAX_CA_FILE", "")
+	t.Setenv("MAX_USE_BUNDLED_CA", "")
+	require.Error(t, RunToken("example", nil))
+	require.ErrorIs(t, RunToken("", Commands{"/ping": func(Context) error { return nil }}), ErrMissingToken)
+	require.ErrorContains(t, RunToken("example", Commands{"/bad": nil}), "/bad")
+}

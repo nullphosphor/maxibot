@@ -28,18 +28,14 @@ go get github.com/nullphosphor/maxibot@latest
 package main
 
 import (
-	"context"
 	"log"
 	"os"
-	"os/signal"
 
 	maxi "github.com/nullphosphor/maxibot"
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
-	if err := maxi.Run(ctx, maxi.Commands{
+	if err := maxi.RunToken(os.Getenv("MAX_BOT_TOKEN"), maxi.Commands{
 		"/start": func(c maxi.Context) error { return c.Send("Привет! Отправьте /ping.") },
 		"/ping":  func(c maxi.Context) error { return c.Send("pong") },
 	}); err != nil {
@@ -58,6 +54,8 @@ go run .
 ```
 
 В личном чате с ботом отправьте `/start`, затем `/ping`. Бот ответит `pong`. Для остановки нажмите Ctrl+C.
+
+Если токен уже есть в переменной Go, используйте `maxi.RunToken(token, commands)`. Для кнопок и других обработчиков создайте бота через `maxi.New(token)`, зарегистрируйте обработчики и вызовите `bot.Run()`. Для своего контекста используйте `bot.Start(ctx)` вместо `bot.Run()`.
 
 <details>
 <summary>Запуск в PowerShell</summary>
@@ -102,7 +100,7 @@ go test -v ./examples/showcase -run '^TestOffline'
 - **Ошибка TLS.** Из корня репозитория запустите `go run ./examples/diagnose`. Если система не доверяет издателю MAX, проверьте [настройку сертификата](README.ru.md#диагностика-сети-и-tls). Не отключайте проверку TLS.
 - **HTTP 401.** Для diagnose это ожидаемый ответ без токена. Для самого бота проверьте `MAX_BOT_TOKEN` в терминале запуска.
 - **Команды не приходят.** Проверьте, что у бота один получатель событий. Для Long Polling снимите подписку Webhook.
-- **Обработчик вернул ошибку.** `Run` завершает опрос. Для обработки ошибок отдельных команд смотрите [пример с middleware](examples/menu/main.go).
+- **Обработчик вернул ошибку.** `RunToken` завершает опрос. Для обработки ошибок отдельных команд смотрите [пример с middleware](examples/menu/main.go).
 
 ## Проект
 

@@ -28,18 +28,14 @@ Save [this example](examples/quickstart/main.go) as `main.go`. It answers /start
 package main
 
 import (
-	"context"
 	"log"
 	"os"
-	"os/signal"
 
 	maxi "github.com/nullphosphor/maxibot"
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
-	if err := maxi.Run(ctx, maxi.Commands{
+	if err := maxi.RunToken(os.Getenv("MAX_BOT_TOKEN"), maxi.Commands{
 		"/start": func(c maxi.Context) error { return c.Send("Привет! Отправьте /ping.") },
 		"/ping":  func(c maxi.Context) error { return c.Send("pong") },
 	}); err != nil {
@@ -57,7 +53,7 @@ export MAX_BOT_TOKEN
 go run .
 ```
 
-Send `/ping` in a private chat. Expect `pong`. Press Ctrl+C to stop. Run returns the first handler or terminal polling error. For custom routing use NewFromEnv, or pass explicit settings to NewBot.
+Send `/ping` in a private chat. Expect `pong`. Press Ctrl+C to stop. RunToken returns the first handler or terminal polling error. For custom routes, create a bot with `maxi.New(token)`, register handlers and call `bot.Run()`. Use `bot.Start(ctx)` for caller-controlled cancellation.
 
 ## Try it without a token
 
