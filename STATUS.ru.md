@@ -1,6 +1,6 @@
 # Возможности maxibot
 
-[Быстрый старт](README.md) · [История изменений](CHANGELOG.md) · [Примеры](examples/)
+[Быстрый старт](QUICKSTART.ru.md) · [История изменений](CHANGELOG.md) · [Примеры](examples/)
 
 В [справочнике](API.md) перечислены 38 HTTP-операций публичного Bot API MAX. Для 23 типов [событий](https://dev.max.ru/docs-api/objects/Update/) есть именованные константы. При сверке библиотека прочитала JSON-примеры каждого типа. Исходный JSON остаётся в `Update.Raw`.
 

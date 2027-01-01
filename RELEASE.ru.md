@@ -6,7 +6,7 @@
 go get github.com/nullphosphor/maxibot@v1.0.0
 ~~~
 
-[Первый бот](README.md#первый-бот) · [Примеры](examples/) · [Тестирование без токена](maxibottest/) · [Возможности и ограничения](STATUS.ru.md)
+[Первый бот](QUICKSTART.ru.md#первый-бот) · [Примеры](examples/) · [Тестирование без токена](maxibottest/) · [Возможности и ограничения](STATUS.ru.md)
 
 ## Что входит в версию 1.0
 

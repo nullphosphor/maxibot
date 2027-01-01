@@ -1,6 +1,6 @@
 # maxibot · Руководство разработчика
 
-[Быстрый старт](README.md) · [Примеры](examples/) · [Методы API](API.md) · [English](docs/guide.md)
+[Быстрый старт](QUICKSTART.ru.md) · [Примеры](examples/) · [Методы API](API.md) · [English](docs/guide.md)
 
 | Задача | Раздел |
 | --- | --- |

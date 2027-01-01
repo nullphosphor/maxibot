@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// Keep both copy-paste snippets identical to the program built in CI.
+// Keep all copy-paste snippets identical to the program built in CI.
 func TestReadmeExamples(t *testing.T) {
 	read := func(path string) string {
 		t.Helper()
@@ -18,7 +18,7 @@ func TestReadmeExamples(t *testing.T) {
 		return strings.ReplaceAll(string(data), "\r\n", "\n")
 	}
 	block := "```go\n" + read("main.go") + "```"
-	for _, name := range []string{"README.md", "README.en.md"} {
+	for _, name := range []string{"README.md", "README.en.md", "QUICKSTART.ru.md"} {
 		if !strings.Contains(read(filepath.Join("..", "..", name)), block) {
 			t.Errorf("update the quick start in %s to match examples/quickstart/main.go", name)
 		}
