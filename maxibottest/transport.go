@@ -24,6 +24,8 @@ type Sent struct {
 }
 
 type transport struct {
+	user          maxi.User
+	chat          maxi.Chat
 	mu            sync.Mutex
 	seq           int64
 	latest        string
@@ -63,7 +65,10 @@ func (w *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 func (w *transport) handle(r *http.Request) (any, error) {
 	ok := map[string]bool{"success": true}
 	q := r.URL.Query()
+	chatID := strconv.FormatInt(w.chat.ChatID, 10)
 	switch r.Method + " " + r.URL.Path {
+	case "GET /chats/" + chatID:
+		return w.chat, nil
 	case "POST /messages", "PUT /messages":
 		var body maxi.NewMessageBody
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -72,11 +77,11 @@ func (w *transport) handle(r *http.Request) (any, error) {
 		if r.Method == "PUT" {
 			return ok, w.edit(q.Get("message_id"), body)
 		}
-		if q.Get("chat_id") != "100" && q.Get("user_id") != "1" {
+		if q.Get("chat_id") != chatID && (w.chat.Type != maxi.ChatTypeDialog || q.Get("user_id") != "1") {
 			return nil, errors.New("message addressed outside test dialog")
 		}
 		id := w.nextID()
-		msg := maxi.Message{Sender: &maxi.User{UserID: 2, FirstName: "Bot", IsBot: true}, Recipient: recipient(), Timestamp: time.Now().UnixMilli(), Body: &maxi.MessageBody{MID: id, Seq: w.seq, Text: body.Text, Attachments: body.Attachments}}
+		msg := maxi.Message{Sender: &maxi.User{UserID: 2, FirstName: "Bot", IsBot: true}, Recipient: w.recipient(), Timestamp: time.Now().UnixMilli(), Body: &maxi.MessageBody{MID: id, Seq: w.seq, Text: body.Text, Attachments: body.Attachments}}
 		if body.Link != nil {
 			original, exists := w.messages[body.Link.MID]
 			if !exists {

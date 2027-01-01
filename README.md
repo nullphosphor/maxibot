@@ -81,6 +81,8 @@ go test -v ./examples/showcase -run '^TestOffline'
 
 [Как написать свой тест](maxibottest/) · [Код этих сценариев](examples/showcase/offline_test.go)
 
+[Группы и Webhook](examples/chat/main_test.go) · [Лимит запросов и защита от дублей](RELIABILITY.ru.md#лимит-запросов-и-повторная-доставка)
+
 ## Что хотите сделать?
 
 | Задача | С чего начать | Что проверить |

@@ -2,6 +2,15 @@
 
 [Releases](https://github.com/nullphosphor/maxibot/releases) · [Upgrade guide](docs/guide.md) · [Руководство](README.ru.md)
 
+## [v0.13.0](https://github.com/nullphosphor/maxibot/compare/v0.12.0...v0.13.0)
+
+- Added optional per-bot API pacing and bounded duplicate suppression for new messages and callbacks.
+- Added offline group sessions, sender switching and authenticated webhook delivery to maxibottest.
+- API requests now stop at redirects. Webhooks reject duplicate secret headers.
+- Added a reproducible 100,000-event polling test with per-user ordering checks.
+
+[Настройка и результаты](https://github.com/nullphosphor/maxibot/blob/v0.13.0/RELIABILITY.ru.md) · [Пример теста](https://github.com/nullphosphor/maxibot/blob/v0.13.0/examples/chat/main_test.go)
+
 ## [v0.12.0](https://github.com/nullphosphor/maxibot/compare/v0.11.0...v0.12.0)
 
 - Added a Russian landing page, an English quick start, an [example directory](examples/) and guides for contributors and security reports.
