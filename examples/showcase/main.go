@@ -37,6 +37,13 @@ func main() {
 			log.Fatal(err)
 		}
 	}
+	if raw := os.Getenv("MAX_REDIS_URL"); raw != "" {
+		client, err := configureRedis(&settings, raw, os.Getenv("MAX_REDIS_PREFIX"))
+		if err != nil {
+			log.Fatal(err)
+		}
+		defer client.Close()
+	}
 	bot, err := maxi.NewBot(settings)
 	if err != nil {
 		log.Fatal(err)
@@ -44,8 +51,17 @@ func main() {
 	if err = register(bot, app); err != nil {
 		log.Fatal(err)
 	}
+	if err := comments(bot, os.Getenv("MAX_CHANNEL_ID"), os.Getenv("MAX_TEST_USER_ID")); err != nil {
+		log.Fatal(err)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
+	if mode := os.Getenv("MAX_WEBHOOK_MODE"); mode != "" {
+		if err := webhook(ctx, bot, mode); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	log.Print("Начинаю опрос MAX (GET /updates). Отправьте /start в личный чат.")
 	for u, err := range bot.Updates(ctx) {
 		if err != nil {

@@ -59,6 +59,8 @@ func TestShowcase(t *testing.T) {
 			require.NotEmpty(t, data)
 			uploads++
 			result = `{"token":"a"}`
+		case "/chats/1/members/admins":
+			result = `{"members":[{"user_id":10,"is_owner":true}]}`
 		case "/chats/1/members":
 			result = `{"members":[{"user_id":10}]}`
 			if owner {
@@ -129,9 +131,11 @@ func TestShowcase(t *testing.T) {
 	}
 	require.Equal(t, 4, uploads)
 	msg.Recipient.ChatType = maxi.ChatTypeChat
+	send("/admin list", "доступна администраторам")
 	send("/admin pin", "только владельцу")
 	require.Zero(t, pins)
 	owner = true
+	send("/admin list", "— 1")
 	send("/admin pin", "закреплена")
 	require.Equal(t, 1, pins)
 }
