@@ -86,6 +86,6 @@ Run `go run ./examples/diagnose` from the repository root. HTTP 401 is expected 
 
 ## Project
 
-The public API may change before v1.0. Review the [changelog](CHANGELOG.md) when upgrading.
+The 1.x series maintains compatibility with the documented public Go API. Use keyed struct literals to allow for new fields. Review the [changelog](CHANGELOG.md) when upgrading.
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT License](LICENSE) · [MAX API](https://dev.max.ru/docs-api/)

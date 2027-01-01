@@ -2,6 +2,13 @@
 
 [Releases](https://github.com/nullphosphor/maxibot/releases) · [Upgrade guide](docs/guide.md) · [Руководство](README.ru.md)
 
+## [v1.0.0](https://github.com/nullphosphor/maxibot/compare/v0.14.0...v1.0.0)
+
+- First stable release. The 1.x series keeps the documented public Go API compatible. Use keyed struct literals and handle unknown event types.
+- Continuous polling now stops with an error after consuming a nonempty page with a missing or unchanged marker to avoid replay loops.
+- GetMessage rejects backslashes in path IDs. Upload rejects overflowing multipart lengths before requesting an upload URL.
+- See the [release notes and remaining live checks](RELEASE.ru.md).
+
 ## [v0.14.0](https://github.com/nullphosphor/maxibot/compare/v0.13.0...v0.14.0)
 
 - Start a command bot with `maxi.RunToken(token, commands)`. For custom handlers use `maxi.New(token)` and `bot.Run()`.

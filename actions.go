@@ -6,7 +6,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strings"
 )
 
 // Callback identifies a button press and the user who triggered it.
@@ -77,11 +76,12 @@ func (b *Bot) DeleteMessage(ctx context.Context, id string) error {
 
 // GetMessage fetches a single message by ID.
 func (b *Bot) GetMessage(ctx context.Context, id string) (*Message, error) {
-	if id == "" || id == "." || id == ".." || strings.Contains(id, "/") {
+	segment, err := pathID(id)
+	if err != nil {
 		return nil, errors.New("maxibot: invalid message ID")
 	}
 	var msg Message
-	if err := b.request(ctx, http.MethodGet, "/messages/"+url.PathEscape(id), nil, nil, &msg); err != nil {
+	if err := b.request(ctx, http.MethodGet, "/messages/"+segment, nil, nil, &msg); err != nil {
 		return nil, err
 	}
 	return &msg, nil

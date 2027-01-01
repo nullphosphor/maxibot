@@ -87,11 +87,16 @@ func (b *Bot) pollPages(ctx context.Context, options PollOptions) iter.Seq2[*Upd
 			if ctx.Err() != nil || !yield(page, nil) {
 				return
 			}
+			// A consumed nonempty page must advance before we poll again.
+			if ctx.Err() != nil {
+				return
+			}
+			if len(page.Updates) > 0 && (page.Marker == nil || (opts.Marker != nil && *opts.Marker == *page.Marker)) {
+				yield(nil, errors.New("maxibot: nonempty update page did not advance the marker"))
+				return
+			}
 			// An empty poll may omit the marker. Keep the last known cursor.
 			if page.Marker != nil {
-				if ctx.Err() != nil {
-					return
-				}
 				if options.SaveMarker != nil && (opts.Marker == nil || *opts.Marker != *page.Marker) {
 					if err := options.SaveMarker(ctx, *page.Marker); err != nil {
 						yield(nil, err)
